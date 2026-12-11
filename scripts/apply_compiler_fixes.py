@@ -178,7 +178,6 @@ class WebViewProfileIsolationTest {
         } finally {
             instrumentation.runOnMainSync {
                 webViews.forEach(WebView::destroy)
-                names.forEach(ProfileStore.getInstance()::deleteProfile)
             }
         }
     }
