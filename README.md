@@ -7,8 +7,9 @@ The complete native Android project is stored in ordered Base64 bundle parts nam
 ```bash
 cat mila-browse-source.zip.b64.* | base64 --decode > mila-browse-source.zip
 unzip mila-browse-source.zip -d mila-browse
+python3 scripts/apply_compiler_fixes.py mila-browse
 cd mila-browse
-./gradlew clean assembleDebug assembleRelease
+gradle clean assembleDebug assembleRelease
 ```
 
 ## Included app
