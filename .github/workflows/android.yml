@@ -41,6 +41,9 @@ jobs:
       - name: Extract Android project
         run: unzip -q mila-browse-source.zip -d project
 
+      - name: Apply verified source API corrections
+        run: python3 scripts/apply_compiler_fixes.py project
+
       - name: Clean and build debug and release APKs
         working-directory: project
         run: gradle --no-daemon clean assembleDebug assembleRelease
