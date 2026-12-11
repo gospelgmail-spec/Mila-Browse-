@@ -68,3 +68,84 @@ jobs:
             project/app/build/outputs/apk/debug/app-debug.apk
             project/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
+
+  release:
+    name: Sign and publish Android release
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mila-browse-apks
+          path: dist
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android Build Tools 37.0.0
+        run: sdkmanager "build-tools;37.0.0"
+
+      - name: Sign and verify release APK
+        env:
+          MILA_RELEASE_KEYSTORE_BASE64: ${{ secrets.MILA_RELEASE_KEYSTORE_BASE64 }}
+          MILA_RELEASE_STORE_PASSWORD: ${{ secrets.MILA_RELEASE_STORE_PASSWORD }}
+          MILA_RELEASE_KEY_ALIAS: ${{ secrets.MILA_RELEASE_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          test -n "$MILA_RELEASE_KEYSTORE_BASE64"
+          test -n "$MILA_RELEASE_STORE_PASSWORD"
+          test -n "$MILA_RELEASE_KEY_ALIAS"
+          keystore="$RUNNER_TEMP/mila-browse-release.keystore"
+          unsigned_apk="dist/release/app-release-unsigned.apk"
+          aligned_apk="$RUNNER_TEMP/mila-browse-aligned.apk"
+          signed_apk="dist/Mila-Browse-v1.0.0.apk"
+          printf '%s' "$MILA_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          chmod 600 "$keystore"
+          test -s "$unsigned_apk"
+          keytool -list -keystore "$keystore" -storepass "$MILA_RELEASE_STORE_PASSWORD" -alias "$MILA_RELEASE_KEY_ALIAS" >/dev/null
+          "$ANDROID_HOME/build-tools/37.0.0/zipalign" -p -f 4 "$unsigned_apk" "$aligned_apk"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign \
+            --ks "$keystore" \
+            --ks-key-alias "$MILA_RELEASE_KEY_ALIAS" \
+            --ks-pass env:MILA_RELEASE_STORE_PASSWORD \
+            --key-pass env:MILA_RELEASE_STORE_PASSWORD \
+            --out "$signed_apk" "$aligned_apk"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$signed_apk" | tee "$RUNNER_TEMP/apksigner-verification.txt"
+          grep -Eiq 'Signer #1 certificate SHA-256 digest: 6852cccbfe52eaaf78b96b7e171bd0e1d675853dae829ee67fb3c11218d38ef8' "$RUNNER_TEMP/apksigner-verification.txt"
+          sha256sum "$signed_apk" > "$signed_apk.sha256"
+          rm -f "$keystore" "$aligned_apk"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.0 \
+            dist/Mila-Browse-v1.0.0.apk \
+            dist/Mila-Browse-v1.0.0.apk.sha256 \
+            --title "Mila Browse v1.0.0" \
+            --notes "Mila Browse Android release. Built from commit $GITHUB_SHA. The release APK is signed with the project's existing release identity; Android APK signature verification runs before publication."
+
+      - name: Upload signed release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mila-browse-v1.0.0-signed
+          path: |
+            dist/Mila-Browse-v1.0.0.apk
+            dist/Mila-Browse-v1.0.0.apk.sha256
+          if-no-files-found: error
+
+      - name: Write release summary
+        run: |
+          {
+            echo "## Mila Browse v1.0.0"
+            echo
+            echo "- Commit: `$GITHUB_SHA`"
+            echo "- APK signature: Android apksigner verification passed"
+            echo "- Release asset: Mila-Browse-v1.0.0.apk"
+            echo "- SHA-256:"
+            cat dist/Mila-Browse-v1.0.0.apk.sha256
+          } >> "$GITHUB_STEP_SUMMARY"
