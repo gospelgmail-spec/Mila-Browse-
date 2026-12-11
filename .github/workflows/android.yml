@@ -107,7 +107,17 @@ jobs:
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
           cd project
-          gradle --no-daemon connectedDebugAndroidTest
+          gradle --no-daemon --info connectedDebugAndroidTest
+
+      - name: Upload Android instrumentation test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mila-browse-profile-test-reports
+          path: |
+            project/app/build/reports/androidTests/connected/debug/
+            project/app/build/outputs/androidTest-results/connected/debug/
+          if-no-files-found: warn
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
