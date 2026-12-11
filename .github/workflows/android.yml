@@ -128,11 +128,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v1.0.0 \
-            dist/Mila-Browse-v1.0.0.apk \
-            dist/Mila-Browse-v1.0.0.apk.sha256 \
-            --title "Mila Browse v1.0.0" \
-            --notes "Mila Browse Android release. Built from commit $GITHUB_SHA. The release APK is signed with the project's existing release identity; Android APK signature verification runs before publication."
+          if gh release view v1.0.0 >/dev/null 2>&1; then
+            echo "Mila Browse v1.0.0 is already published; preserving the existing release and assets."
+          else
+            gh release create v1.0.0 \
+              dist/Mila-Browse-v1.0.0.apk \
+              dist/Mila-Browse-v1.0.0.apk.sha256 \
+              --title "Mila Browse v1.0.0" \
+              --notes "Mila Browse Android release. Built from commit $GITHUB_SHA. The release APK is signed with the project's existing release identity; Android APK signature verification runs before publication."
+          fi
 
       - name: Upload signed release artifact
         uses: actions/upload-artifact@v4
