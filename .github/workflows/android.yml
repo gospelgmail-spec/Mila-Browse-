@@ -26,7 +26,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install Android SDK Platform 36 and Build Tools
+      - name: Install Android SDK Platform 37.2 and Build Tools 37.0.0
         run: sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
 
       - name: Set up Gradle 9.6.0
