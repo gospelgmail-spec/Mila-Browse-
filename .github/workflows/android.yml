@@ -73,6 +73,8 @@ jobs:
             --path "$ANDROID_AVD_HOME/mila-profile-test.avd" \
             --force
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fxq mila-profile-test
+          sudo chown "$USER":kvm /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
           "$ANDROID_HOME/emulator/emulator" \
             -avd mila-profile-test \
             -no-window \
