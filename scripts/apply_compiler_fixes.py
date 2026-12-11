@@ -6,9 +6,9 @@ import sys
 
 
 def replace_exact(content: str, old: str, new: str, expected: int = 1) -> str:
+    if content.count(new) == expected:
+        return content
     actual = content.count(old)
-    if actual == 0 and content.count(new) == expected:
-        return content  # already patched; keep this script idempotent
     if actual != expected:
         raise SystemExit(
             f"Refusing unexpected source state: expected {expected} occurrence(s) "
@@ -81,8 +81,114 @@ gradle = replace_exact(
         }
     }""",
 )
+gradle = replace_exact(
+    gradle,
+    '        versionName = "1.0.0"',
+    '        versionName = "1.0.0"\n        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"',
+)
+gradle = replace_exact(
+    gradle,
+    '    debugImplementation("androidx.compose.ui:ui-tooling")',
+    """    debugImplementation("androidx.compose.ui:ui-tooling")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")""",
+)
 if "compileSdk = 36" in gradle:
     raise SystemExit("Old compileSdk setting remains.")
 gradle_file.write_text(gradle, encoding="utf-8")
+
+profile_test_file = (
+    root / "app/src/androidTest/java/com/mila/browse/WebViewProfileIsolationTest.kt"
+)
+profile_test = """package com.mila.browse
+
+import android.webkit.CookieManager
+import android.webkit.WebView
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.webkit.ProfileStore
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+@RunWith(AndroidJUnit4::class)
+class WebViewProfileIsolationTest {
+    @Test
+    fun cookiesAreIsolatedBetweenDefaultAndNamedProfiles() {
+        assertTrue(
+            "The emulator WebView must support isolated profiles.",
+            WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE),
+        )
+
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val names = listOf(
+            "mila_test_${UUID.randomUUID().toString().replace("-", "")}",
+            "mila_test_${UUID.randomUUID().toString().replace("-", "")}",
+        )
+        val cookieName = "mila_${UUID.randomUUID().toString().replace("-", "")}"
+        val url = "https://profiles.example/"
+        val values = listOf("default", "first", "second")
+        val webViews = mutableListOf<WebView>()
+        val cookieManagers = mutableListOf<CookieManager>()
+        val cookiesReady = CountDownLatch(values.size)
+        var cookiesByProfile = emptyList<String>()
+
+        try {
+            instrumentation.runOnMainSync {
+                webViews += WebView(context)
+                names.forEach { name ->
+                    ProfileStore.getInstance().getOrCreateProfile(name)
+                    webViews += WebView(context).also { WebViewCompat.setProfile(it, name) }
+                }
+                webViews.forEach { webView ->
+                    cookieManagers += WebViewCompat.getProfile(webView).getCookieManager()
+                }
+                cookieManagers.forEachIndexed { index, manager ->
+                    manager.setAcceptCookie(true)
+                    manager.setCookie(url, "$cookieName=${values[index]}") {
+                        cookiesReady.countDown()
+                    }
+                }
+            }
+
+            assertTrue(
+                "Timed out waiting for profile cookies to persist.",
+                cookiesReady.await(10, TimeUnit.SECONDS),
+            )
+
+            instrumentation.runOnMainSync {
+                cookieManagers.forEach(CookieManager::flush)
+                cookiesByProfile = cookieManagers.map { it.getCookie(url).orEmpty() }
+            }
+
+            cookiesByProfile.forEachIndexed { index, cookies ->
+                assertEquals(
+                    "Profile ${values[index]} must only see its own cookie.",
+                    "$cookieName=${values[index]}",
+                    cookies.split(";").map(String::trim).singleOrNull { it.startsWith("$cookieName=") },
+                )
+            }
+        } finally {
+            instrumentation.runOnMainSync {
+                webViews.forEach(WebView::destroy)
+                names.forEach(ProfileStore.getInstance()::deleteProfile)
+            }
+        }
+    }
+}
+"""
+if profile_test_file.exists():
+    if profile_test_file.read_text(encoding="utf-8") != profile_test:
+        raise SystemExit(f"Refusing unexpected profile test source: {profile_test_file}")
+else:
+    profile_test_file.parent.mkdir(parents=True, exist_ok=True)
+    profile_test_file.write_text(profile_test, encoding="utf-8")
 
 print("Mila Browse API, multi-profile, and compile SDK fixes applied.")
