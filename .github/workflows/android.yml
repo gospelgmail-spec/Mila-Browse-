@@ -115,7 +115,9 @@ jobs:
             --key-pass env:MILA_RELEASE_STORE_PASSWORD \
             --out "$signed_apk" "$aligned_apk"
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$signed_apk" | tee "$RUNNER_TEMP/apksigner-verification.txt"
-          grep -Eiq 'Signer #1 certificate SHA-256 digest: 6852cccbfe52eaaf78b96b7e171bd0e1d675853dae829ee67fb3c11218d38ef8' "$RUNNER_TEMP/apksigner-verification.txt"
+          grep -Eiq 'Verified using v2 scheme .*: true' "$RUNNER_TEMP/apksigner-verification.txt"
+          grep -Eiq 'Verified using v3 scheme .*: true' "$RUNNER_TEMP/apksigner-verification.txt"
+          grep -Eiq 'certificate SHA-256 digest: 6852cccbfe52eaaf78b96b7e171bd0e1d675853dae829ee67fb3c11218d38ef8' "$RUNNER_TEMP/apksigner-verification.txt"
           sha256sum "$signed_apk" > "$signed_apk.sha256"
           rm -f "$keystore" "$aligned_apk"
 
