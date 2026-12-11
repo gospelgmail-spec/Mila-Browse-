@@ -4,39 +4,57 @@
 from pathlib import Path
 import sys
 
-root = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
-source = root / "app/src/main/java/com/mila/browse/BrowserActivity.kt"
-if not source.is_file():
-    raise SystemExit(f"Browser source not found: {source}")
 
-text = source.read_text(encoding="utf-8")
-
-def replace_exact(old: str, new: str, expected: int = 1) -> None:
-    global text
-    actual = text.count(old)
-    if actual == 0 and text.count(new) == expected:
-        return  # already patched; keep this script idempotent
+def replace_exact(content: str, old: str, new: str, expected: int = 1) -> str:
+    actual = content.count(old)
+    if actual == 0 and content.count(new) == expected:
+        return content  # already patched; keep this script idempotent
     if actual != expected:
         raise SystemExit(
             f"Refusing unexpected source state: expected {expected} occurrence(s) "
             f"of {old!r}, found {actual}."
         )
-    text = text.replace(old, new)
+    return content.replace(old, new)
 
-replace_exact(
+
+root = Path(sys.argv[1] if len(sys.argv) > 1 else ".")
+
+browser_source = root / "app/src/main/java/com/mila/browse/BrowserActivity.kt"
+if not browser_source.is_file():
+    raise SystemExit(f"Browser source not found: {browser_source}")
+
+browser = browser_source.read_text(encoding="utf-8")
+browser = replace_exact(
+    browser,
     "import com.materialkolor.dynamicColorScheme",
     "import com.materialkolor.material3.rememberDynamicColorScheme",
 )
-replace_exact(
+browser = replace_exact(
+    browser,
     "val colorScheme = dynamicColorScheme(",
     "val colorScheme = rememberDynamicColorScheme(",
 )
-replace_exact(
+browser = replace_exact(
+    browser,
     "windowInsets = WindowInsets.navigationBars,",
     "contentWindowInsets = { WindowInsets.navigationBars },",
     expected=2,
 )
-replace_exact(
+if "com.materialkolor.dynamicColorScheme" in browser:
+    raise SystemExit("Old MaterialKolor import remains.")
+if "val colorScheme = dynamicColorScheme(" in browser:
+    raise SystemExit("Old MaterialKolor function call remains.")
+if "windowInsets = WindowInsets.navigationBars," in browser:
+    raise SystemExit("Old ModalBottomSheet inset parameter remains.")
+browser_source.write_text(browser, encoding="utf-8")
+
+gradle_file = root / "app/build.gradle.kts"
+if not gradle_file.is_file():
+    raise SystemExit(f"Android build file not found: {gradle_file}")
+
+gradle = gradle_file.read_text(encoding="utf-8")
+gradle = replace_exact(
+    gradle,
     "compileSdk = 36",
     """compileSdk {
         version = release(37) {
@@ -44,15 +62,8 @@ replace_exact(
         }
     }""",
 )
-
-if "import com.materialkolor.dynamicColorScheme" in text:
-    raise SystemExit("Old MaterialKolor import remains.")
-if "val colorScheme = dynamicColorScheme(" in text:
-    raise SystemExit("Old MaterialKolor function call remains.")
-if "windowInsets = WindowInsets.navigationBars," in text:
-    raise SystemExit("Old ModalBottomSheet inset parameter remains.")
-if "compileSdk = 36" in text:
+if "compileSdk = 36" in gradle:
     raise SystemExit("Old compileSdk setting remains.")
+gradle_file.write_text(gradle, encoding="utf-8")
 
-source.write_text(text, encoding="utf-8")
-print("Mila Browse API compatibility fixes applied.")
+print("Mila Browse API and compile SDK compatibility fixes applied.")
