@@ -79,7 +79,11 @@ jobs:
             -accel on >"$RUNNER_TEMP/mila-profile-emulator.log" 2>&1 &
           emulator_pid=$!
           trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
-          timeout 120 adb wait-for-device
+          if ! timeout 300 adb wait-for-device; then
+            cat "$RUNNER_TEMP/mila-profile-emulator.log"
+            echo "Android emulator did not connect to ADB." >&2
+            exit 1
+          fi
           booted=false
           for attempt in $(seq 1 60); do
             if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
