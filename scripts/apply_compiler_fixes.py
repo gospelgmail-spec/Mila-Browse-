@@ -31,6 +31,11 @@ browser = replace_exact(
 )
 browser = replace_exact(
     browser,
+    "import androidx.webkit.WebViewCompat",
+    "import androidx.webkit.ProfileStore\nimport androidx.webkit.WebViewCompat",
+)
+browser = replace_exact(
+    browser,
     "val colorScheme = dynamicColorScheme(",
     "val colorScheme = rememberDynamicColorScheme(",
 )
@@ -40,12 +45,26 @@ browser = replace_exact(
     "contentWindowInsets = { WindowInsets.navigationBars },",
     expected=2,
 )
+browser = replace_exact(
+    browser,
+    """        if (multiProfileSupported && profileId != DEFAULT_PROFILE_ID) {
+            // Assign the profile before touching settings, clients, or navigation.
+            WebViewCompat.setProfile(this, profileId)
+        }""",
+    """        if (multiProfileSupported && profileId != DEFAULT_PROFILE_ID) {
+            ProfileStore.getInstance().getOrCreateProfile(profileId)
+            // Assign the profile before touching settings, clients, or navigation.
+            WebViewCompat.setProfile(this, profileId)
+        }""",
+)
 if "com.materialkolor.dynamicColorScheme" in browser:
     raise SystemExit("Old MaterialKolor import remains.")
 if "val colorScheme = dynamicColorScheme(" in browser:
     raise SystemExit("Old MaterialKolor function call remains.")
 if "windowInsets = WindowInsets.navigationBars," in browser:
     raise SystemExit("Old ModalBottomSheet inset parameter remains.")
+if "ProfileStore.getInstance().getOrCreateProfile(profileId)" not in browser:
+    raise SystemExit("Secondary WebView profiles are not created before assignment.")
 browser_source.write_text(browser, encoding="utf-8")
 
 gradle_file = root / "app/build.gradle.kts"
@@ -66,4 +85,4 @@ if "compileSdk = 36" in gradle:
     raise SystemExit("Old compileSdk setting remains.")
 gradle_file.write_text(gradle, encoding="utf-8")
 
-print("Mila Browse API and compile SDK compatibility fixes applied.")
+print("Mila Browse API, multi-profile, and compile SDK fixes applied.")
