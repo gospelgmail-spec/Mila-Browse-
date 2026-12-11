@@ -1,1 +1,27 @@
-# Mila-Browse-
+# Mila Browse
+
+The complete native Android project is stored in ordered Base64 bundle parts named `mila-browse-source.zip.b64.00` through `mila-browse-source.zip.b64.11`.
+
+## Build locally
+
+```bash
+cat mila-browse-source.zip.b64.* | base64 --decode > mila-browse-source.zip
+unzip mila-browse-source.zip -d mila-browse
+cd mila-browse
+./gradlew clean assembleDebug assembleRelease
+```
+
+## Included app
+
+- One launcher activity: `BrowserActivity` (no separate main, settings, or profiles activity).
+- Minimal header/logo/name, search field, and browser surface.
+- Settings and profiles open inside the browser activity.
+- 20 wallpaper gradient palettes and 20 Material 3 seed palettes.
+- AndroidX WebKit multi-profiles isolate profile cookies and web storage. Extra profiles are disabled if the installed System WebView lacks `MULTI_PROFILE`; shared storage is never presented as isolated.
+- Release minification and resource shrinking.
+
+## Build verification
+
+The GitHub Actions workflow reconstructs the archive, runs a clean Debug and Release build with JDK 17, Gradle 9.6.0, and Android SDK 36, then checks that the unsigned release APK is between 1 and 15 MiB before uploading APK artifacts.
+
+Google OAuth authorization is not guaranteed inside an embedded WebView because Google's OAuth policy disallows embedded user-agents. External browser or Custom Tabs sign-in is the compliant option, but does not share this app's isolated WebView cookies.
