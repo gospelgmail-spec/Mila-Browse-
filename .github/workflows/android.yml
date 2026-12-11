@@ -64,11 +64,15 @@ jobs:
         run: |
           set -euo pipefail
           sdkmanager "emulator" "platform-tools" "system-images;android-36;google_apis;x86_64"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
             --name mila-profile-test \
             --package "system-images;android-36;google_apis;x86_64" \
             --device pixel_6 \
+            --path "$ANDROID_AVD_HOME/mila-profile-test.avd" \
             --force
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fxq mila-profile-test
           "$ANDROID_HOME/emulator/emulator" \
             -avd mila-profile-test \
             -no-window \
