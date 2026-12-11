@@ -25,7 +25,7 @@ def replace_exact(old: str, new: str, expected: int = 1) -> None:
 
 replace_exact(
     "import com.materialkolor.dynamicColorScheme",
-    "import com.materialkolor.rememberDynamicColorScheme",
+    "import com.materialkolor.material3.rememberDynamicColorScheme",
 )
 replace_exact(
     "val colorScheme = dynamicColorScheme(",
@@ -36,6 +36,14 @@ replace_exact(
     "contentWindowInsets = { WindowInsets.navigationBars },",
     expected=2,
 )
+replace_exact(
+    "compileSdk = 36",
+    """compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }""",
+)
 
 if "import com.materialkolor.dynamicColorScheme" in text:
     raise SystemExit("Old MaterialKolor import remains.")
@@ -43,6 +51,8 @@ if "val colorScheme = dynamicColorScheme(" in text:
     raise SystemExit("Old MaterialKolor function call remains.")
 if "windowInsets = WindowInsets.navigationBars," in text:
     raise SystemExit("Old ModalBottomSheet inset parameter remains.")
+if "compileSdk = 36" in text:
+    raise SystemExit("Old compileSdk setting remains.")
 
 source.write_text(text, encoding="utf-8")
 print("Mila Browse API compatibility fixes applied.")
