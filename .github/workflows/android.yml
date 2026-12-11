@@ -77,6 +77,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Check out repository for release metadata
+        uses: actions/checkout@v4
+
       - name: Download build artifact
         uses: actions/download-artifact@v4
         with:
