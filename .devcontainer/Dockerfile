@@ -1,7 +1,8 @@
 FROM mcr.microsoft.com/devcontainers/java:1-17-bookworm
 
 USER root
-RUN apt-get update \
+RUN rm -f /etc/apt/sources.list.d/yarn.list /etc/apt/sources.list.d/yarn.sources \
+    && apt-get update \
     && apt-get install -y --no-install-recommends \
        curl wget unzip zip python3 ca-certificates git \
        libglu1-mesa libpulse0 libx11-6 libx11-xcb1 libxcb1 \
