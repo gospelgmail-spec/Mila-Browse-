@@ -5,35 +5,39 @@ set -euo pipefail
 umask 077
 
 usage() {
-  echo "Usage: $0 --old-keystore PATH --encrypted-backup PATH --output-dir PATH" >&2
+  echo "Usage: $0 --old-keystore PATH --encrypted-backup PATH --backup-hmac PATH --output-dir PATH" >&2
 }
 
 OLD_KEYSTORE=""
 ENCRYPTED_BACKUP=""
+BACKUP_HMAC=""
 OUTPUT_DIR=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --old-keystore) OLD_KEYSTORE="${2:-}"; shift 2 ;;
     --encrypted-backup) ENCRYPTED_BACKUP="${2:-}"; shift 2 ;;
+    --backup-hmac) BACKUP_HMAC="${2:-}"; shift 2 ;;
     --output-dir) OUTPUT_DIR="${2:-}"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown argument: $1" >&2; usage; exit 2 ;;
   esac
 done
 
-if [[ -z "$OLD_KEYSTORE" || -z "$ENCRYPTED_BACKUP" || -z "$OUTPUT_DIR" ]]; then
+if [[ -z "$OLD_KEYSTORE" || -z "$ENCRYPTED_BACKUP" || -z "$BACKUP_HMAC" || -z "$OUTPUT_DIR" ]]; then
   usage
   exit 2
 fi
 
-for tool in openssl tar sha256sum keytool realpath awk tr; do
+for tool in openssl tar sha256sum keytool realpath awk tr python3; do
   command -v "$tool" >/dev/null 2>&1 || { echo "Required command not found: $tool" >&2; exit 127; }
 done
 
 OLD_KEYSTORE="$(realpath -e "$OLD_KEYSTORE")"
 ENCRYPTED_BACKUP="$(realpath -e "$ENCRYPTED_BACKUP")"
+BACKUP_HMAC="$(realpath -e "$BACKUP_HMAC")"
 test -s "$OLD_KEYSTORE"
 test -s "$ENCRYPTED_BACKUP"
+test -s "$BACKUP_HMAC"
 
 mkdir -p "$OUTPUT_DIR"
 OUTPUT_DIR="$(realpath -e "$OUTPUT_DIR")"
@@ -47,11 +51,26 @@ TEMP_TAR="$(mktemp)"
 trap 'rm -f "$TEMP_TAR"' EXIT
 
 MILA_BACKUP_ENCRYPTION_KEY="$(sha256sum "$OLD_KEYSTORE" | awk '{print $1}')"
-export MILA_BACKUP_ENCRYPTION_KEY
+MILA_BACKUP_MAC_KEY="$(printf 'mila-browse-v2-backup-hmac:%s' "$MILA_BACKUP_ENCRYPTION_KEY" | sha256sum | awk '{print $1}')"
+export MILA_BACKUP_ENCRYPTION_KEY MILA_BACKUP_MAC_KEY
+python3 - "$ENCRYPTED_BACKUP" "$BACKUP_HMAC" <<'PY'
+import hashlib
+import hmac
+import os
+import pathlib
+import sys
+
+ciphertext = pathlib.Path(sys.argv[1]).read_bytes()
+expected = pathlib.Path(sys.argv[2]).read_text(encoding="ascii").strip()
+key = os.environ["MILA_BACKUP_MAC_KEY"].encode("ascii")
+actual = hmac.new(key, ciphertext, hashlib.sha256).hexdigest()
+if not hmac.compare_digest(actual, expected):
+    raise SystemExit("Encrypted signing backup integrity verification failed.")
+PY
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
   -in "$ENCRYPTED_BACKUP" -out "$TEMP_TAR" \
   -pass env:MILA_BACKUP_ENCRYPTION_KEY
-unset MILA_BACKUP_ENCRYPTION_KEY
+unset MILA_BACKUP_ENCRYPTION_KEY MILA_BACKUP_MAC_KEY
 
 mapfile -t members < <(tar -tzf "$TEMP_TAR")
 if [[ "${#members[@]}" -ne 2 ]] ||
