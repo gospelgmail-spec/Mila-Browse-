@@ -67,7 +67,7 @@ jobs:
           disable-animations: true
           script: |
             set -eu
-            workspace="${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+            workspace="${{ github.workspace }}"
             artifacts="$workspace/artifacts/emulator"
             mkdir -p "$artifacts"
             echo "Smoke-test working directory: $PWD"
