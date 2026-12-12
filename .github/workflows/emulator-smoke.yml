@@ -1,0 +1,77 @@
+name: Android API 36 emulator smoke test
+
+on:
+  push:
+    branches:
+      - codespace/android-emulator
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  emulator-smoke:
+    name: Build and launch Mila Browse on API 36
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out the emulator branch
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android platform and build tools
+        run: sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
+
+      - name: Set up Gradle 9.6.0
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.6.0'
+          validate-wrappers: false
+
+      - name: Reconstruct Android source archive
+        run: cat mila-browse-source.zip.b64.* | base64 --decode > mila-browse-source.zip
+
+      - name: Extract Android project
+        run: unzip -q mila-browse-source.zip -d project
+
+      - name: Apply verified source API corrections
+        run: python3 scripts/apply_compiler_fixes.py project
+
+      - name: Build debug APK
+        working-directory: project
+        run: gradle --no-daemon clean assembleDebug
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot API 36 emulator and launch Mila Browse
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash "${{ github.workspace }}/scripts/test-emulator-ci.sh"
+
+      - name: Upload emulator screenshot and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mila-browse-api36-emulator-report
+          path: artifacts/emulator/
+          if-no-files-found: warn
+          retention-days: 14
