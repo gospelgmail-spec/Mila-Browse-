@@ -25,6 +25,6 @@ gradle clean assembleDebug assembleRelease
 
 ## Build verification
 
-The GitHub Actions workflow reconstructs the archive, applies the verified source fixes, installs the squirrel launcher icon, and runs a clean Debug and Release build with JDK 17, Gradle 9.6.0, and Android SDK 37.2, then checks that the unsigned release APK is between 1 and 15 MiB before uploading APK artifacts.
+The GitHub Actions workflow reconstructs the archive, applies the verified source fixes, installs the squirrel launcher icon, and runs clean Debug and Release builds with JDK 17, Gradle 9.6.0, and Android SDK 37.2. It checks that the unsigned release APK is between 1 and 15 MiB, runs Android emulator instrumentation tests for browser navigation and profile cookie isolation, and uploads the signed-release-independent debug and unsigned release build artifacts together with instrumentation test reports.
 
 Google OAuth authorization is not guaranteed inside an embedded WebView because Google's OAuth policy disallows embedded user-agents. External browser or Custom Tabs sign-in is the compliant option, but does not share this app's isolated WebView cookies.
