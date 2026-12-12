@@ -12,7 +12,7 @@ From a trusted local clone of the repository, run:
 bash scripts/configure-release-v2-secrets.sh
 ```
 
-The script generates a new 4096-bit RSA JKS keystore locally, creates unique passwords, computes the certificate fingerprint, and uploads the five v2 values directly to GitHub Actions repository secrets using `gh secret set`. It never commits or uploads the raw keystore to a repository file, issue, pull request, or chat.
+The script generates a new 4096-bit RSA JKS keystore locally, creates unique passwords, computes the certificate fingerprint, and uploads the five v2 values directly to GitHub Actions repository secrets using `gh secret set`. After all five uploads succeed, it automatically dispatches the Android workflow on `main` to build, run the emulator tests, sign, verify, and publish v1.0.1. It never commits or uploads the raw keystore to a repository file, issue, pull request, or chat.
 
 The private keystore and a local credential backup are stored with restrictive permissions under:
 
