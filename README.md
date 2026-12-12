@@ -31,14 +31,25 @@ Google OAuth authorization is not guaranteed inside an embedded WebView because 
 
 ## Signing and publishing v1.0.1
 
-The protected v1.0.1 release job requires the original v1.0.0 signing identity and all five v2 Actions secrets. It creates a signing lineage from the original certificate, signs the APK with the rotated certificate for Android 13 and newer, and verifies the v2, v3, and v3.1 APK signature schemes plus both certificate fingerprints before publishing. Missing or inconsistent signing material stops the job before a release is created.
+The release workflow uses the existing v1.0.0 signing identity and generates one new 4096-bit RSA JKS signing identity during the protected v1.0.1 release job. It builds a signing lineage from the original certificate to the new certificate, signs for Android 13 and newer with the rotated key, retains the original signer for older Android versions, and verifies the v2, v3, and v3.1 signature schemes plus both certificate identities.
 
-Provision the rotated key on a trusted machine with GitHub CLI, `keytool`, and `openssl`:
+The five additional v2 Actions secrets are not required. The new keystore and its generated credentials are packaged together and encrypted with AES-256-CBC using PBKDF2 (600,000 iterations). The encryption key is derived from the SHA-256 digest of the original v1.0.0 private keystore file. Only the encrypted backup is attached to the public GitHub Release; the plaintext keystore and credentials are removed from the Actions runner after signing. The workflow reuses that exact encrypted backup if the release job is retried, and refuses to generate a different v2 signing identity after v1.0.1 exists.
+
+### Restore and keep the rotated signing key
+
+Download these two files and keep them in a private location:
+- The original v1.0.0 keystore used to sign the first release.
+- The encrypted `Mila-Browse-v1.0.1-signing-backup.tar.gz.enc` asset from the v1.0.1 release.
+
+On a trusted machine with OpenSSL, Bash, and Java `keytool`, restore the rotated key:
 
 ```sh
-bash scripts/configure-release-v2-secrets.sh
+bash scripts/restore-release-v2-backup.sh \
+  --old-keystore /secure/path/mila-browse-v1.jks \
+  --encrypted-backup /secure/path/Mila-Browse-v1.0.1-signing-backup.tar.gz.enc \
+  --output-dir ~/.local/share/mila-browse-release-v2
 ```
 
-The helper keeps the private keystore and credential backup locally, uploads only the required encrypted Actions secret values through GitHub CLI, and dispatches the release workflow. Back up both local files in a secure offline vault. Never commit or share the keystore or passwords.
+The helper decrypts and validates the JKS file and its credential backup. It never prints the passwords. Keep both restored files private, back them up offline, and never commit them or upload the plaintext keystore to GitHub.
 
-A main-branch commit whose message starts with `release: publish v1.0.1` also invokes the protected release job after the build and emulator tests pass.
+A main-branch commit whose message starts with `release: publish v1.0.1` starts the protected release job after the Android build and emulator tests pass.
