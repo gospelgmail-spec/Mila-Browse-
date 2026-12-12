@@ -33,11 +33,11 @@ Google OAuth authorization is not guaranteed inside an embedded WebView because 
 
 The release workflow uses the existing v1.0.0 signing identity and generates one new 4096-bit RSA JKS signing identity during the protected v1.0.1 release job. It builds a signing lineage from the original certificate to the new certificate, signs for Android 13 and newer with the rotated key, retains the original signer for older Android versions, and verifies the v2, v3, and v3.1 signature schemes plus both certificate identities.
 
-The five additional v2 Actions secrets are not required. The new keystore and its generated credentials are packaged together and encrypted with AES-256-CBC using PBKDF2 (600,000 iterations). The encryption key is derived from the SHA-256 digest of the original v1.0.0 private keystore file. Only the encrypted backup is attached to the public GitHub Release; the plaintext keystore and credentials are removed from the Actions runner after signing. The workflow reuses that exact encrypted backup if the release job is retried, and refuses to generate a different v2 signing identity after v1.0.1 exists.
+The five additional v2 Actions secrets are not required. The new keystore and its generated credentials are packaged together and encrypted with AES-256-CBC using PBKDF2 (600,000 iterations). An HMAC-SHA-256 sidecar authenticates the ciphertext before decryption. The encryption key is derived from the SHA-256 digest of the original v1.0.0 private keystore file. Only the encrypted backup is attached to the public GitHub Release; the plaintext keystore and credentials are removed from the Actions runner after signing. The workflow reuses that exact encrypted backup if the release job is retried, and refuses to generate a different v2 signing identity after v1.0.1 exists.
 
 ### Restore and keep the rotated signing key
 
-Download these two files and keep them in a private location:
+Download these files and keep them in a private location:
 - The original v1.0.0 keystore used to sign the first release.
 - The encrypted `Mila-Browse-v1.0.1-signing-backup.tar.gz.enc` asset and its `.hmac` integrity tag from the v1.0.1 release.
 
@@ -47,6 +47,7 @@ On a trusted machine with OpenSSL, Bash, and Java `keytool`, restore the rotated
 bash scripts/restore-release-v2-backup.sh \
   --old-keystore /secure/path/mila-browse-v1.jks \
   --encrypted-backup /secure/path/Mila-Browse-v1.0.1-signing-backup.tar.gz.enc \
+  --backup-hmac /secure/path/Mila-Browse-v1.0.1-signing-backup.tar.gz.enc.hmac \
   --output-dir ~/.local/share/mila-browse-release-v2
 ```
 
