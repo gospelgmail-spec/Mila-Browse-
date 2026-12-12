@@ -33,6 +33,8 @@ jobs:
         run: |
           bash -n scripts/retry-gradle-task.sh
           bash -n scripts/configure-release-v2-secrets.sh
+          bash -n scripts/test-release-key-setup.sh
+          bash scripts/test-release-key-setup.sh
 
       - name: Set up Gradle 9.6.0
         uses: gradle/actions/setup-gradle@v6
