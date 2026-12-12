@@ -1,0 +1,32 @@
+name: Browser architecture source audit
+
+on:
+  push:
+    branches:
+      - engineering/browser-architecture-audit
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reconstruct the exact Android source used by CI
+        run: |
+          cat mila-browse-source.zip.b64.* | base64 --decode > mila-browse-source.zip
+          unzip -q mila-browse-source.zip -d project
+          python3 scripts/apply_compiler_fixes.py project
+          python3 scripts/install_branding.py project
+          find project -type f -not -path '*/.gradle/*' -not -path '*/build/*' | sort > source-files.txt
+      - name: Upload reconstructed source for architecture review
+        uses: actions/upload-artifact@v4
+        with:
+          name: mila-browse-source-audit
+          path: |
+            project/
+            source-files.txt
+          if-no-files-found: error
+          retention-days: 7
