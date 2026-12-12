@@ -51,6 +51,8 @@ jobs:
 
       - name: Apply verified source API corrections
         run: python3 scripts/apply_compiler_fixes.py project
+      - name: Overlay browser architecture implementation
+        run: python3 scripts/apply_browser_sources.py project
 
       - name: Install Mila Browse squirrel launcher branding
         run: python3 scripts/install_branding.py project
