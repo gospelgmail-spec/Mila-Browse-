@@ -44,6 +44,9 @@ jobs:
       - name: Apply verified source API corrections
         run: python3 scripts/apply_compiler_fixes.py project
 
+      - name: Install Mila Browse squirrel launcher branding
+        run: python3 scripts/install_branding.py project
+
       - name: Clean and build debug and release APKs
         working-directory: project
         run: gradle --no-daemon clean assembleDebug assembleRelease
