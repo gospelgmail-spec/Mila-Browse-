@@ -90,8 +90,10 @@ gradle = replace_exact(
     gradle,
     '    debugImplementation("androidx.compose.ui:ui-tooling")',
     """    debugImplementation("androidx.compose.ui:ui-tooling")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
     androidTestImplementation("androidx.test:runner:1.6.2")
-    androidTestImplementation("androidx.test.ext:junit:1.2.1")""",
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")""",
 )
 if "compileSdk = 36" in gradle:
     raise SystemExit("Old compileSdk setting remains.")
@@ -189,5 +191,72 @@ if profile_test_file.exists():
 else:
     profile_test_file.parent.mkdir(parents=True, exist_ok=True)
     profile_test_file.write_text(profile_test, encoding="utf-8")
+
+navigation_test_file = (
+    root / "app/src/androidTest/java/com/mila/browse/BrowserNavigationTest.kt"
+)
+navigation_test = """package com.mila.browse
+
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
+import androidx.compose.ui.test.createAndroidComposeRule
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class BrowserNavigationTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<BrowserActivity>()
+
+    @Test
+    fun submittingHttpsAddressLoadsPageInWebView() {
+        composeRule.onNode(hasSetTextAction()).performTextInput("https://example.com")
+        composeRule.onNode(hasSetTextAction()).performImeAction()
+
+        composeRule.waitUntil(timeoutMillis = 30_000) {
+            var loaded = false
+            composeRule.runOnIdle {
+                val webView = findWebView(composeRule.activity.window.decorView)
+                loaded = webView?.url == "https://example.com/" &&
+                    webView.title == "Example Domain"
+            }
+            loaded
+        }
+
+        var finalUrl: String? = null
+        var finalTitle: String? = null
+        composeRule.runOnIdle {
+            val webView = findWebView(composeRule.activity.window.decorView)
+            finalUrl = webView?.url
+            finalTitle = webView?.title
+        }
+        assertEquals("https://example.com/", finalUrl)
+        assertEquals("Example Domain", finalTitle)
+    }
+
+    private fun findWebView(view: View): WebView? {
+        if (view is WebView) return view
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                findWebView(view.getChildAt(index))?.let { return it }
+            }
+        }
+        return null
+    }
+}
+"""
+if navigation_test_file.exists():
+    if navigation_test_file.read_text(encoding="utf-8") != navigation_test:
+        raise SystemExit(f"Refusing unexpected navigation test source: {navigation_test_file}")
+else:
+    navigation_test_file.parent.mkdir(parents=True, exist_ok=True)
+    navigation_test_file.write_text(navigation_test, encoding="utf-8")
 
 print("Mila Browse API, multi-profile, and compile SDK fixes applied.")
