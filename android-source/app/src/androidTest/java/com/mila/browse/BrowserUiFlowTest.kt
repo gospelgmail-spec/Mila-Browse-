@@ -1,5 +1,8 @@
 package com.mila.browse
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import java.io.File
 import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
@@ -29,6 +32,7 @@ class BrowserUiFlowTest {
             composeRule.onAllNodesWithText("2 open").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("2 open").assertExists()
+        captureUi("tabs-two-column")
     }
 
     @Test
@@ -36,10 +40,13 @@ class BrowserUiFlowTest {
         composeRule.onNodeWithText("Settings").performClick()
         composeRule.onNodeWithText("Customizations").performClick()
         composeRule.onNodeWithText("Wallpaper gradients · 20 palettes").assertExists()
+        captureUi("customizations")
         composeRule.onNodeWithText("Tools").performClick()
         composeRule.onNodeWithText("Browser tools").assertExists()
+        captureUi("tools")
         composeRule.onNodeWithText("User scripts").performClick()
         composeRule.onNodeWithText("User scripts").assertExists()
+        captureUi("user-scripts")
     }
 
     @Test
@@ -48,6 +55,7 @@ class BrowserUiFlowTest {
         assumeTrue(WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE))
         composeRule.onNodeWithText("Private").performClick()
         composeRule.onNodeWithText("Private browsing").assertExists()
+        captureUi("private-mode")
         composeRule.onNodeWithText("Exit private").performClick()
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithText("Exit private").fetchSemanticsNodes().isEmpty()
@@ -58,11 +66,29 @@ class BrowserUiFlowTest {
     fun createProfileUsesNameAndColorDialog() {
         composeRule.onAllNodesWithText("Profiles").onLast().performClick()
         composeRule.onNodeWithText("Create").performClick()
+        captureUi("profile-color-pills")
         composeRule.onNode(hasSetTextAction()).performTextInput("Work profile")
-        composeRule.onNodeWithText("Create").performClick()
+        composeRule.onAllNodesWithText("Create").onLast().performClick()
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithText("Work profile").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Work profile").assertExists()
+        captureUi("profiles")
+    }
+
+    private fun captureUi(name: String) {
+        composeRule.runOnIdle {
+            val root = composeRule.activity.window.decorView
+            if (root.width > 0 && root.height > 0) {
+                val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+                root.draw(Canvas(bitmap))
+                val directory = File(composeRule.activity.filesDir, "ui-screens")
+                directory.mkdirs()
+                File(directory, "$name.png").outputStream().use {
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+                }
+                bitmap.recycle()
+            }
+        }
     }
 }
