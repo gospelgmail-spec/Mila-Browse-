@@ -37,7 +37,11 @@ fi
   printf 'Launcher activity: %s\n' "$ACTIVITY"
 } | tee "$ARTIFACTS/manifest.txt"
 
-adb wait-for-device
+if ! timeout 180s adb wait-for-device; then
+  adb devices -l > "$ARTIFACTS/devices.txt" || true
+  echo "ADB did not detect the Android emulator within 180 seconds." >&2
+  exit 1
+fi
 BOOTED=false
 for attempt in $(seq 1 300); do
   if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; then
@@ -53,13 +57,13 @@ if [[ "$BOOTED" != true ]]; then
 fi
 
 adb logcat -c
-adb install -r "$APK" | tee "$ARTIFACTS/install.log"
-adb shell am start -W -n "$APP_ID/$ACTIVITY" | tee "$ARTIFACTS/launch.log"
+timeout 90s adb install -r "$APK" | tee "$ARTIFACTS/install.log"
+timeout 60s adb shell am start -W -n "$APP_ID/$ACTIVITY" | tee "$ARTIFACTS/launch.log"
 sleep 15
 
-if ! adb shell pidof "$APP_ID" > "$ARTIFACTS/process.txt"; then
+if ! timeout 30s adb shell pidof "$APP_ID" > "$ARTIFACTS/process.txt"; then
   echo "Mila Browse process is not running after launch." >&2
-  adb logcat -d -t 3000 > "$ARTIFACTS/logcat.txt" || true
+  timeout 45s adb logcat -d -t 3000 > "$ARTIFACTS/logcat.txt" || true
   exit 1
 fi
 
@@ -70,9 +74,9 @@ if grep -q "FATAL EXCEPTION" "$ARTIFACTS/logcat.txt"; then
   exit 1
 fi
 
-adb exec-out screencap -p > "$ARTIFACTS/mila-browse-home.png"
-adb shell dumpsys activity activities > "$ARTIFACTS/activities.txt"
-adb shell pm dump "$APP_ID" > "$ARTIFACTS/package.txt"
+timeout 60s adb exec-out screencap -p > "$ARTIFACTS/mila-browse-home.png"
+timeout 45s adb shell dumpsys activity activities > "$ARTIFACTS/activities.txt"
+timeout 45s adb shell pm dump "$APP_ID" > "$ARTIFACTS/package.txt"
 
 cat > "$ARTIFACTS/test-results.txt" <<EOF
 Mila Browse Android Emulator Smoke Test
