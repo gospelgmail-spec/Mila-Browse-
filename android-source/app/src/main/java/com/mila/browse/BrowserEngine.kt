@@ -1,6 +1,10 @@
 package com.mila.browse
 
+import android.app.Activity
 import android.app.DownloadManager
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.content.Context
 import android.content.Intent
 import android.database.Cursor
@@ -73,6 +77,14 @@ internal data class DownloadItem(
     val downloadedBytes: Long,
     val totalBytes: Long,
     val reason: Int,
+)
+
+private data class PendingBrowserDownload(
+    val url: String,
+    val userAgent: String?,
+    val contentDisposition: String?,
+    val mimeType: String?,
+    val cookie: String?,
 )
 
 internal class BrowserTab(
@@ -357,6 +369,8 @@ internal class BrowserController(private val context: Context) {
         private set
 
     private var privateStorageProfileId: String? = null
+    private val pendingDownloads = ArrayDeque<PendingBrowserDownload>()
+    private var storagePermissionRequestInFlight = false
 
     val activeTab: BrowserTab?
         get() = tabs.firstOrNull { it.id == activeTabId }
@@ -424,6 +438,45 @@ internal class BrowserController(private val context: Context) {
         return tab
     }
 
+    private fun enqueueBrowserDownload(
+        url: String,
+        userAgent: String?,
+        contentDisposition: String?,
+        mimeType: String?,
+        cookie: String?,
+    ) {
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
+            context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingDownloads.addLast(PendingBrowserDownload(url, userAgent, contentDisposition, mimeType, cookie))
+            if (!storagePermissionRequestInFlight) {
+                storagePermissionRequestInFlight = true
+                (context as? Activity)?.requestPermissions(
+                    arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
+                    STORAGE_PERMISSION_REQUEST,
+                )
+                notice = "Allow storage access to save downloads on this Android version."
+            }
+            return
+        }
+        val id = downloads.enqueue(url, userAgent, contentDisposition, mimeType, cookie)
+        notice = if (id != null) "Download added to Mila Browse downloads." else "This download could not be started."
+    }
+
+    fun onStoragePermissionResult(granted: Boolean) {
+        storagePermissionRequestInFlight = false
+        val queued = pendingDownloads.toList()
+        pendingDownloads.clear()
+        if (!granted) {
+            notice = "Storage access was denied. No queued files were downloaded."
+            return
+        }
+        queued.forEach { item ->
+            downloads.enqueue(item.url, item.userAgent, item.contentDisposition, item.mimeType, item.cookie)
+        }
+        notice = if (queued.isEmpty()) null else "${queued.size} download(s) added to the shared downloads queue."
+    }
+
     private fun configureWebView(tab: BrowserTab) {
         val view = tab.webView
         view.setBackgroundColor(android.graphics.Color.WHITE)
@@ -447,8 +500,7 @@ internal class BrowserController(private val context: Context) {
 
         view.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
             val cookies = runCatching { cookieManager(view).getCookie(url) }.getOrNull()
-            val id = downloads.enqueue(url, userAgent, contentDisposition, mimeType, cookies)
-            notice = if (id != null) "Download added to Mila Browse downloads." else "This download could not be started."
+            enqueueBrowserDownload(url, userAgent, contentDisposition, mimeType, cookies)
         }
 
         view.webViewClient = object : WebViewClient() {
@@ -815,5 +867,8 @@ internal class BrowserController(private val context: Context) {
         tabs.clear()
         privateIds.forEach(::clearPrivateProfile)
         privateStorageProfileId = null
+    }
+    private companion object {
+        const val STORAGE_PERMISSION_REQUEST = 4107
     }
 }
