@@ -8,6 +8,7 @@ The complete native Android project is stored in ordered Base64 bundle parts nam
 cat mila-browse-source.zip.b64.* | base64 --decode > mila-browse-source.zip
 unzip mila-browse-source.zip -d mila-browse
 python3 scripts/apply_compiler_fixes.py mila-browse
+python3 scripts/apply_browser_sources.py mila-browse
 python3 scripts/install_branding.py mila-browse
 cd mila-browse
 gradle clean assembleDebug assembleRelease
@@ -17,15 +18,21 @@ gradle clean assembleDebug assembleRelease
 
 - One launcher activity: `BrowserActivity` (no separate main, settings, or profiles activity).
 - Custom squirrel-and-globe launcher icon with a four-colour gradient-inspired tail; the build installs it into the Android manifest and resources.
-- Minimal header/logo/name, search field, and browser surface.
-- Settings and profiles open inside the browser activity.
-- 20 wallpaper gradient palettes and 20 Material 3 seed palettes.
-- AndroidX WebKit multi-profiles isolate profile cookies and web storage. Extra profiles are disabled if the installed System WebView lacks `MULTI_PROFILE`; shared storage is never presented as isolated.
+- One browser activity with a shared tab/profile/navigation controller and retained WebView instances.
+- Address/search field directly below the Mila Browse header, with explicit focus and keyboard dismissal on navigation.
+- Two-column tab overview with page previews, plus consistent Tabs, Profiles, Tools, Downloads, Site Information, Settings, Customizations, and User Scripts routes.
+- Private browsing uses a separate, randomly named AndroidX WebKit profile for each private session; closing private mode destroys private tabs and clears their cookies and web storage.
+- All profiles and tabs feed one app-wide Android `DownloadManager` queue and one Downloads interface.
+- User Scripts supports importing JavaScript, in-app editing, save/enable/disable/delete, exact or wildcard host allowlists, and exclusions for detected authentication routes.
+- 20 wallpaper gradient palettes and 20 Material 3 seed palettes; profile colors are selectable and persisted.
+- AndroidX WebKit profiles are used only when the installed System WebView supports `MULTI_PROFILE`. Extra profiles and private mode are disabled rather than silently sharing storage when that feature is unavailable.
 - Release minification and resource shrinking.
+
+See [the browser architecture notes](docs/browser-architecture.md) for lifecycle, download, script permission, OAuth, and private-profile limitations.
 
 ## Build verification
 
-The GitHub Actions workflow reconstructs the archive, applies the verified source fixes, installs the squirrel launcher icon, and runs clean Debug and Release builds with JDK 17, Gradle 9.6.0, and Android SDK 37.2. It checks that the unsigned release APK is between 1 and 15 MiB, runs Android emulator instrumentation tests for browser navigation and profile cookie isolation, and uploads the signed-release-independent debug and unsigned release build artifacts together with instrumentation test reports.
+The GitHub Actions workflow reconstructs the historical project bundle, applies the compatibility setup, overlays the versioned browser source and tests, installs the squirrel launcher icon, and runs clean Debug and Release builds with JDK 17, Gradle 9.6.0, and Android SDK 37.2. It checks the unsigned release APK size and runs API 36 emulator instrumentation for HTTPS navigation, profile isolation, tab retention, private-session exit, user-script permissions, and browser UI routes. The emulator job uploads test reports, screenshots of key browser screens, and Logcat for visual/runtime review.
 
 Google OAuth authorization is not guaranteed inside an embedded WebView because Google's OAuth policy disallows embedded user-agents. External browser or Custom Tabs sign-in is the compliant option, but does not share this app's isolated WebView cookies.
 
