@@ -136,35 +136,86 @@ jobs:
 
       - name: Sign and verify release APK
         env:
-          MILA_RELEASE_KEYSTORE_BASE64: ${{ secrets.MILA_RELEASE_KEYSTORE_BASE64 }}
-          MILA_RELEASE_STORE_PASSWORD: ${{ secrets.MILA_RELEASE_STORE_PASSWORD }}
-          MILA_RELEASE_KEY_ALIAS: ${{ secrets.MILA_RELEASE_KEY_ALIAS }}
+          MILA_OLD_RELEASE_KEYSTORE_BASE64: ${{ secrets.MILA_RELEASE_KEYSTORE_BASE64 }}
+          MILA_OLD_RELEASE_STORE_PASSWORD: ${{ secrets.MILA_RELEASE_STORE_PASSWORD }}
+          MILA_OLD_RELEASE_KEY_ALIAS: ${{ secrets.MILA_RELEASE_KEY_ALIAS }}
+          MILA_RELEASE_V2_KEYSTORE_BASE64: ${{ secrets.MILA_RELEASE_V2_KEYSTORE_BASE64 }}
+          MILA_RELEASE_V2_STORE_PASSWORD: ${{ secrets.MILA_RELEASE_V2_STORE_PASSWORD }}
+          MILA_RELEASE_V2_KEY_ALIAS: ${{ secrets.MILA_RELEASE_V2_KEY_ALIAS }}
+          MILA_RELEASE_V2_KEY_PASSWORD: ${{ secrets.MILA_RELEASE_V2_KEY_PASSWORD }}
+          MILA_RELEASE_V2_CERT_SHA256: ${{ secrets.MILA_RELEASE_V2_CERT_SHA256 }}
         run: |
           set -euo pipefail
-          test -n "$MILA_RELEASE_KEYSTORE_BASE64"
-          test -n "$MILA_RELEASE_STORE_PASSWORD"
-          test -n "$MILA_RELEASE_KEY_ALIAS"
-          keystore="$RUNNER_TEMP/mila-browse-release.keystore"
+          test -n "$MILA_OLD_RELEASE_KEYSTORE_BASE64"
+          test -n "$MILA_OLD_RELEASE_STORE_PASSWORD"
+          test -n "$MILA_OLD_RELEASE_KEY_ALIAS"
+          test -n "$MILA_RELEASE_V2_KEYSTORE_BASE64"
+          test -n "$MILA_RELEASE_V2_STORE_PASSWORD"
+          test -n "$MILA_RELEASE_V2_KEY_ALIAS"
+          test -n "$MILA_RELEASE_V2_KEY_PASSWORD"
+          test -n "$MILA_RELEASE_V2_CERT_SHA256"
+          if [[ ! "$MILA_RELEASE_V2_CERT_SHA256" =~ ^[0-9a-fA-F]{64}$ ]]; then
+            echo "MILA_RELEASE_V2_CERT_SHA256 must be a 64-character hex SHA-256 digest." >&2
+            exit 1
+          fi
+
+          old_keystore="$RUNNER_TEMP/mila-browse-release-v1.keystore"
+          new_keystore="$RUNNER_TEMP/mila-browse-release-v2.keystore"
+          lineage="$RUNNER_TEMP/mila-browse-signing-lineage.bin"
           unsigned_apk="dist/release/app-release-unsigned.apk"
           aligned_apk="$RUNNER_TEMP/mila-browse-aligned.apk"
           signed_apk="dist/Mila-Browse-v1.0.1.apk"
-          printf '%s' "$MILA_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$keystore"
-          chmod 600 "$keystore"
+
+          printf '%s' "$MILA_OLD_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$old_keystore"
+          printf '%s' "$MILA_RELEASE_V2_KEYSTORE_BASE64" | base64 --decode > "$new_keystore"
+          chmod 600 "$old_keystore" "$new_keystore"
           test -s "$unsigned_apk"
-          keytool -list -keystore "$keystore" -storepass "$MILA_RELEASE_STORE_PASSWORD" -alias "$MILA_RELEASE_KEY_ALIAS" >/dev/null
+
+          keytool -list -keystore "$old_keystore" -storepass "$MILA_OLD_RELEASE_STORE_PASSWORD" -alias "$MILA_OLD_RELEASE_KEY_ALIAS" >/dev/null
+          keytool -list -keystore "$new_keystore" -storepass "$MILA_RELEASE_V2_STORE_PASSWORD" -alias "$MILA_RELEASE_V2_KEY_ALIAS" >/dev/null
+
           "$ANDROID_HOME/build-tools/37.0.0/zipalign" -p -f 4 "$unsigned_apk" "$aligned_apk"
+
+          # Preserve upgrade compatibility by linking the v1.0.0 certificate to the new key.
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" rotate \
+            --out "$lineage" \
+            --old-signer \
+            --ks "$old_keystore" \
+            --ks-key-alias "$MILA_OLD_RELEASE_KEY_ALIAS" \
+            --ks-pass env:MILA_OLD_RELEASE_STORE_PASSWORD \
+            --key-pass env:MILA_OLD_RELEASE_STORE_PASSWORD \
+            --new-signer \
+            --ks "$new_keystore" \
+            --ks-key-alias "$MILA_RELEASE_V2_KEY_ALIAS" \
+            --ks-pass env:MILA_RELEASE_V2_STORE_PASSWORD \
+            --key-pass env:MILA_RELEASE_V2_KEY_PASSWORD
+
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign \
-            --ks "$keystore" \
-            --ks-key-alias "$MILA_RELEASE_KEY_ALIAS" \
-            --ks-pass env:MILA_RELEASE_STORE_PASSWORD \
-            --key-pass env:MILA_RELEASE_STORE_PASSWORD \
+            --ks "$old_keystore" \
+            --ks-key-alias "$MILA_OLD_RELEASE_KEY_ALIAS" \
+            --ks-pass env:MILA_OLD_RELEASE_STORE_PASSWORD \
+            --key-pass env:MILA_OLD_RELEASE_STORE_PASSWORD \
+            --next-signer \
+            --ks "$new_keystore" \
+            --ks-key-alias "$MILA_RELEASE_V2_KEY_ALIAS" \
+            --ks-pass env:MILA_RELEASE_V2_STORE_PASSWORD \
+            --key-pass env:MILA_RELEASE_V2_KEY_PASSWORD \
+            --lineage "$lineage" \
+            --rotation-min-sdk-version 28 \
             --out "$signed_apk" "$aligned_apk"
+
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$signed_apk" | tee "$RUNNER_TEMP/apksigner-verification.txt"
           grep -Eiq 'Verified using v2 scheme .*: true' "$RUNNER_TEMP/apksigner-verification.txt"
           grep -Eiq 'Verified using v3 scheme .*: true' "$RUNNER_TEMP/apksigner-verification.txt"
-          grep -Eiq 'certificate SHA-256 digest: 6852cccbfe52eaaf78b96b7e171bd0e1d675853dae829ee67fb3c11218d38ef8' "$RUNNER_TEMP/apksigner-verification.txt"
+          grep -Eiq 'Verified using v3.1 scheme .*: true' "$RUNNER_TEMP/apksigner-verification.txt"
+          grep -Eiq "certificate SHA-256 digest: $MILA_RELEASE_V2_CERT_SHA256" "$RUNNER_TEMP/apksigner-verification.txt"
+
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" lineage --in "$lineage" --print-certs | tee "$RUNNER_TEMP/apksigner-lineage-verification.txt"
+          grep -Eiq "certificate SHA-256 digest: 6852cccbfe52eaaf78b96b7e171bd0e1d675853dae829ee67fb3c11218d38ef8" "$RUNNER_TEMP/apksigner-lineage-verification.txt"
+          grep -Eiq "certificate SHA-256 digest: $MILA_RELEASE_V2_CERT_SHA256" "$RUNNER_TEMP/apksigner-lineage-verification.txt"
+
           sha256sum "$signed_apk" > "$signed_apk.sha256"
-          rm -f "$keystore" "$aligned_apk"
+          rm -f "$old_keystore" "$new_keystore" "$lineage" "$aligned_apk"
 
       - name: Publish GitHub Release
         env:
