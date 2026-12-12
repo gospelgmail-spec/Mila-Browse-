@@ -2,6 +2,7 @@ package com.mila.browse
 
 import android.app.DownloadManager
 import android.graphics.Color as AndroidColor
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.WebView
@@ -94,6 +95,12 @@ class BrowserActivity : ComponentActivity() {
     }
     override fun onPause() { if (::browser.isInitialized) browser.onPause(); super.onPause() }
     override fun onResume() { super.onResume(); if (::browser.isInitialized) browser.onResume() }
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == STORAGE_PERMISSION_REQUEST && ::browser.isInitialized) {
+            browser.onStoragePermissionResult(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+        }
+    }
     override fun onDestroy() { if (::browser.isInitialized) browser.dispose(); super.onDestroy() }
 }
 
