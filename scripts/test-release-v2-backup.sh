@@ -77,4 +77,30 @@ test -s "$restored/credentials.env"
 test "$(stat -c '%a' "$restored/mila-browse-release-v2.jks")" = "600"
 test "$(stat -c '%a' "$restored/credentials.env")" = "600"
 
-echo "Encrypted signing backup round-trip test passed."
+# Tampering with the ciphertext must be detected before extraction.
+tampered="$tmp/tampered.tar.gz.enc"
+tampered_hmac="$tmp/tampered.tar.gz.enc.hmac"
+tampered_output="$tmp/tampered-output"
+cp "$backup_enc" "$tampered"
+cp "$backup_hmac" "$tampered_hmac"
+python3 - "$tampered" <<'PY'
+import pathlib
+import sys
+
+path = pathlib.Path(sys.argv[1])
+data = bytearray(path.read_bytes())
+data[-1] ^= 0x01
+path.write_bytes(data)
+PY
+mkdir -m 700 "$tampered_output"
+if bash scripts/restore-release-v2-backup.sh \
+  --old-keystore "$old_keystore" \
+  --encrypted-backup "$tampered" \
+  --backup-hmac "$tampered_hmac" \
+  --output-dir "$tampered_output" >/dev/null 2>&1; then
+  echo "Tampered backup unexpectedly passed integrity verification." >&2
+  exit 1
+fi
+test ! -e "$tampered_output/mila-browse-release-v2.jks"
+
+echo "Encrypted signing backup round-trip and tamper tests passed."
