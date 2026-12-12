@@ -19,14 +19,14 @@ ANDROID_ICON = f"@drawable/{RESOURCE_NAME}"
 
 def replace_manifest_icon(manifest: str) -> str:
     """Point both launcher icon attributes at the new density-independent PNG."""
-    match = re.search(r"<application\\b[^>]*>", manifest, flags=re.DOTALL)
+    match = re.search(r"<application\b[^>]*>", manifest, flags=re.DOTALL)
     if match is None:
         raise SystemExit(f"Android application element not found in {MANIFEST_PATH}")
 
     application_tag = match.group(0)
     for attribute in ("icon", "roundIcon"):
         pattern = re.compile(
-            rf"android:{attribute}\\s*=\\s*(?:\\"[^\\"]*\\"|'[^']*')"
+            rf"android:{attribute}\s*=\s*(?:\"[^\"]*\"|'[^']*')"
         )
         replacement = f'android:{attribute}="{ANDROID_ICON}"'
         if pattern.search(application_tag):
@@ -53,7 +53,7 @@ def main() -> None:
     except Exception as exc:
         raise SystemExit(f"Invalid Base64 brand artwork: {exc}") from exc
 
-    if not image_bytes.startswith(b"\\x89PNG\\r\\n\\x1a\\n"):
+    if not image_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
         raise SystemExit("Brand artwork is not a valid PNG image.")
 
     manifest = manifest_path.read_text(encoding="utf-8")
