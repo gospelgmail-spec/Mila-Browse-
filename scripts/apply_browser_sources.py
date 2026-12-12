@@ -30,6 +30,12 @@ missing = required.difference(copied)
 if missing:
     raise SystemExit("Required implementation or test files are missing: " + ", ".join(sorted(missing)))
 
+manifest_source = repo_root / "android-source" / "app" / "src" / "main" / "AndroidManifest.xml"
+manifest_target = project_root / "app" / "src" / "main" / "AndroidManifest.xml"
+if manifest_source.is_file():
+    shutil.copy2(manifest_source, manifest_target)
+    copied.append("main/AndroidManifest.xml")
+
 print("Overlaid browser source and test files:")
 for path in copied:
     print(f"  {path}")
