@@ -326,7 +326,7 @@ internal class BrowserController(private val context: Context) {
     val multiProfileSupported: Boolean =
         WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
 
-    val profiles = mutableStateListOf<BrowserProfile>().apply { addAll(preferences.profiles()) }
+    val profiles = mutableStateListOf<BrowserProfile>().apply { addAll(if (multiProfileSupported) preferences.profiles() else preferences.profiles().take(1)) }
     val tabs = mutableStateListOf<BrowserTab>()
     var activeProfileId by mutableStateOf(
         if (multiProfileSupported) preferences.activeProfile(profiles) else DEFAULT_PROFILE_ID
@@ -542,7 +542,24 @@ internal class BrowserController(private val context: Context) {
 
     private fun capturePreview(tab: BrowserTab) {
         val view = tab.webView
-        if (view.width <= 0 || view.height <= 0) return
+        if (view.width <= 0 || view.height <= 0) {
+            runCatching {
+                val bitmap = Bitmap.createBitmap(480, 300, Bitmap.Config.RGB_565)
+                val canvas = Canvas(bitmap)
+                canvas.drawColor(android.graphics.Color.WHITE)
+                val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = android.graphics.Color.DKGRAY
+                    textSize = 24f
+                    typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+                }
+                canvas.drawText("Mila Browse", 24f, 58f, paint)
+                paint.textSize = 18f
+                paint.color = android.graphics.Color.GRAY
+                canvas.drawText(Uri.parse(tab.url).host ?: "New tab", 24f, 96f, paint)
+                tab.preview = bitmap
+            }
+            return
+        }
         view.post {
             runCatching {
                 val bitmap = Bitmap.createBitmap(480, 300, Bitmap.Config.RGB_565)
@@ -639,8 +656,8 @@ internal class BrowserController(private val context: Context) {
             // ProfileStore cannot delete a Profile already loaded by this process.
             // Private profiles use a never-reused name and have their data explicitly cleared.
             val profile = ProfileStore.getInstance().getProfile(profileId)
-            profile?.getCookieManager()?.removeAllCookies(null)
-            profile?.getCookieManager()?.flush()
+            val cookieManager = profile?.getCookieManager()
+            cookieManager?.removeAllCookies { cookieManager.flush() }
             profile?.getWebStorage()?.deleteAllData()
         }
     }
