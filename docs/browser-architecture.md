@@ -59,8 +59,11 @@ system `DownloadManager`. Every tab in every profile installs a WebView
 system queue; there is no per-profile download manager, list, or storage path.
 
 HTTP(S) downloads inherit the WebView user agent, MIME type, suggested file
-name, and current profile cookie header. Non-HTTP(S) URLs are rejected by this
-queue; Blob/object-URL downloads are not yet implemented.
+name, and current profile cookie header. On Android 8/9, the app requests the
+legacy public-storage permission before enqueueing and resumes pending downloads
+after it is granted; Android 10 and later use scoped storage without that
+permission. Non-HTTP(S) URLs are rejected by this queue; Blob/object-URL
+downloads are not yet implemented.
 
 ## User scripts and permissions
 
