@@ -34,6 +34,19 @@ import java.util.UUID
 
 internal const val DEFAULT_PROFILE_ID = "default"
 
+private val HOME_GRADIENTS = listOf(
+    0xFF082F49.toInt() to 0xFF67E8F9.toInt(), 0xFF312E81.toInt() to 0xFFC4B5FD.toInt(),
+    0xFF4A044E.toInt() to 0xFFF9A8D4.toInt(), 0xFF7C2D12.toInt() to 0xFFFED7AA.toInt(),
+    0xFF365314.toInt() to 0xFFD9F99D.toInt(), 0xFF172554.toInt() to 0xFF93C5FD.toInt(),
+    0xFF134E4A.toInt() to 0xFF99F6E4.toInt(), 0xFF581C87.toInt() to 0xFFE9D5FF.toInt(),
+    0xFF7F1D1D.toInt() to 0xFFFECACA.toInt(), 0xFF713F12.toInt() to 0xFFFEF08A.toInt(),
+    0xFF164E63.toInt() to 0xFFA5F3FC.toInt(), 0xFF3F3F46.toInt() to 0xFFE4E4E7.toInt(),
+    0xFF365314.toInt() to 0xFFBBF7D0.toInt(), 0xFF701A75.toInt() to 0xFFF5D0FE.toInt(),
+    0xFF1E3A8A.toInt() to 0xFFC7D2FE.toInt(), 0xFF7C2D12.toInt() to 0xFFFDE68A.toInt(),
+    0xFF0F172A.toInt() to 0xFFCBD5E1.toInt(), 0xFF831843.toInt() to 0xFFFFE4E6.toInt(),
+    0xFF14532D.toInt() to 0xFFDCFCE7.toInt(), 0xFF4C1D95.toInt() to 0xFFDDD6FE.toInt(),
+)
+
 internal data class BrowserProfile(
     val id: String,
     val label: String,
@@ -398,7 +411,7 @@ internal class BrowserController(private val context: Context) {
         } else {
             webView.loadDataWithBaseURL(
                 "https://mila.local/",
-                "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head><body style='font-family:sans-serif;margin:24px;background:#fff;color:#202124'><h2>Mila Browse</h2><p>Search or enter a website address above.</p></body></html>",
+                homePageHtml(),
                 "text/html",
                 "UTF-8",
                 null,
@@ -571,6 +584,38 @@ internal class BrowserController(private val context: Context) {
         }
     }
 
+    private fun homePageHtml(): String {
+        val (start, end) = HOME_GRADIENTS[wallpaperIndex.coerceIn(0, HOME_GRADIENTS.lastIndex)]
+        val startHex = "#%06X".format(0xFFFFFF and start)
+        val endHex = "#%06X".format(0xFFFFFF and end)
+        return """
+            <!doctype html>
+            <html><head>
+              <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+              <meta name="color-scheme" content="light">
+              <style>
+                * { box-sizing: border-box; }
+                html, body { min-height: 100%; margin: 0; }
+                body {
+                  min-height: 100vh; display: grid; place-items: center;
+                  padding: 28px; color: #17212b; font-family: sans-serif;
+                  background: linear-gradient(138deg, $startHex 0%, $endHex 100%);
+                }
+                main { width: min(100%, 420px); text-align: center; }
+                .mark { font-size: 54px; margin-bottom: 12px; }
+                h1 { font-size: 28px; margin: 0 0 8px; }
+                p { margin: 0; line-height: 1.5; color: #293746; }
+                .hint { margin-top: 22px; font-size: 13px; opacity: .8; }
+              </style>
+            </head><body><main>
+              <div class="mark">🐿</div>
+              <h1>Mila Browse</h1>
+              <p>Your browsing space, ready when you are.</p>
+              <p class="hint">Search or enter a website address above.</p>
+            </main></body></html>
+        """.trimIndent()
+    }
+
     fun navigate(input: String) {
         val destination = resolveDestination(input)
         if (destination.isBlank()) return
@@ -719,6 +764,9 @@ internal class BrowserController(private val context: Context) {
     fun saveWallpaper(index: Int) {
         wallpaperIndex = index.coerceIn(0, 19)
         preferences.saveWallpaperIndex(wallpaperIndex)
+        activeTab?.takeIf { it.url == "https://mila.local/" }?.webView?.loadDataWithBaseURL(
+            "https://mila.local/", homePageHtml(), "text/html", "UTF-8", null,
+        )
     }
 
     fun savePalette(index: Int) {
