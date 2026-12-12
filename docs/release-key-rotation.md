@@ -12,7 +12,7 @@ No additional v2 Actions secrets are required. The protected release job:
 4. Signs the APK with the rotated key and verifies the APK v2, v3, and v3.1 schemes plus both certificate fingerprints.
 5. Creates an encrypted backup containing the new keystore and its generated credentials.
 
-The backup uses AES-256-CBC with PBKDF2 (600,000 iterations). Its encryption key is derived from the SHA-256 digest of the original v1.0.0 private keystore file. The release uploads only the encrypted backup asset, never the plaintext key or passwords. The temporary plaintext signing material is removed from the Actions runner. If the workflow is retried after publication, it restores the exact same signing key from the encrypted asset rather than generating a different key.
+The backup uses AES-256-CBC with PBKDF2 (600,000 iterations). An HMAC-SHA-256 sidecar authenticates the ciphertext before decryption. Its encryption key is derived from the SHA-256 digest of the original v1.0.0 private keystore file. The release uploads only the encrypted backup asset, never the plaintext key or passwords. The temporary plaintext signing material is removed from the Actions runner. If the workflow is retried after publication, it restores the exact same signing key from the encrypted asset rather than generating a different key.
 
 The original v1.0.0 keystore must remain private and must be retained: it is needed both for signing lineage and to decrypt the new key backup.
 
@@ -28,6 +28,7 @@ Keep a private copy of the original v1.0.0 JKS keystore. On a trusted machine wi
 bash scripts/restore-release-v2-backup.sh \
   --old-keystore /secure/path/mila-browse-v1.jks \
   --encrypted-backup /secure/path/Mila-Browse-v1.0.1-signing-backup.tar.gz.enc \
+  --backup-hmac /secure/path/Mila-Browse-v1.0.1-signing-backup.tar.gz.enc.hmac \
   --output-dir ~/.local/share/mila-browse-release-v2
 ```
 
