@@ -197,19 +197,19 @@ jobs:
             MILA_BACKUP_MAC_KEY="$(printf 'mila-browse-v2-backup-hmac:%s' "$MILA_BACKUP_ENCRYPTION_KEY" | sha256sum | awk '{print $1}')"
             export MILA_BACKUP_ENCRYPTION_KEY MILA_BACKUP_MAC_KEY
             python3 - "$downloaded_backup" "$downloaded_hmac" <<'PY'
-import hashlib
-import hmac
-import os
-import pathlib
-import sys
-
-ciphertext = pathlib.Path(sys.argv[1]).read_bytes()
-expected = pathlib.Path(sys.argv[2]).read_text(encoding="ascii").strip()
-key = os.environ["MILA_BACKUP_MAC_KEY"].encode("ascii")
-actual = hmac.new(key, ciphertext, hashlib.sha256).hexdigest()
-if not hmac.compare_digest(actual, expected):
-    raise SystemExit("Encrypted signing backup integrity verification failed.")
-PY
+          import hashlib
+          import hmac
+          import os
+          import pathlib
+          import sys
+          
+          ciphertext = pathlib.Path(sys.argv[1]).read_bytes()
+          expected = pathlib.Path(sys.argv[2]).read_text(encoding="ascii").strip()
+          key = os.environ["MILA_BACKUP_MAC_KEY"].encode("ascii")
+          actual = hmac.new(key, ciphertext, hashlib.sha256).hexdigest()
+          if not hmac.compare_digest(actual, expected):
+              raise SystemExit("Encrypted signing backup integrity verification failed.")
+          PY
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
               -in "$downloaded_backup" -out "$backup_plain" \
               -pass env:MILA_BACKUP_ENCRYPTION_KEY
@@ -271,17 +271,17 @@ PY
             MILA_BACKUP_MAC_KEY="$(printf 'mila-browse-v2-backup-hmac:%s' "$MILA_BACKUP_ENCRYPTION_KEY" | sha256sum | awk '{print $1}')"
             export MILA_BACKUP_MAC_KEY
             python3 - "$backup_asset" "$backup_hmac_asset" <<'PY'
-import hashlib
-import hmac
-import os
-import pathlib
-import sys
-
-ciphertext = pathlib.Path(sys.argv[1]).read_bytes()
-key = os.environ["MILA_BACKUP_MAC_KEY"].encode("ascii")
-tag = hmac.new(key, ciphertext, hashlib.sha256).hexdigest()
-pathlib.Path(sys.argv[2]).write_text(tag + "\n", encoding="ascii")
-PY
+          import hashlib
+          import hmac
+          import os
+          import pathlib
+          import sys
+          
+          ciphertext = pathlib.Path(sys.argv[1]).read_bytes()
+          key = os.environ["MILA_BACKUP_MAC_KEY"].encode("ascii")
+          tag = hmac.new(key, ciphertext, hashlib.sha256).hexdigest()
+          pathlib.Path(sys.argv[2]).write_text(tag + "\n", encoding="ascii")
+          PY
             unset MILA_BACKUP_ENCRYPTION_KEY MILA_BACKUP_MAC_KEY NEW_STORE_PASSWORD NEW_KEY_PASSWORD NEW_KEY_ALIAS NEW_CERT_SHA256
           fi
 
