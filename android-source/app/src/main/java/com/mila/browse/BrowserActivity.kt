@@ -261,7 +261,7 @@ private fun BrowserActions(back: Boolean, forward: Boolean, count: Int, goBack: 
 private fun BrowserSurface(browser: BrowserController) {
     val tab = browser.activeTab
     Column(Modifier.fillMaxSize()) {
-        if (tab?.loading == true) LinearProgressIndicator(progress = { tab.progress / 100f }, Modifier.fillMaxWidth().height(2.dp))
+        if (tab?.loading == true) LinearProgressIndicator(progress = { tab.progress / 100f }, modifier = Modifier.fillMaxWidth().height(2.dp))
         else Spacer(Modifier.height(2.dp))
         Box(Modifier.fillMaxSize().background(Color.White)) {
             AndroidView(
