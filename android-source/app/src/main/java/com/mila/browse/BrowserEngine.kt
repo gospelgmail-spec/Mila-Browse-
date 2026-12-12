@@ -241,7 +241,7 @@ internal class UserScriptRepository(context: Context) {
             host == "auth.openai.com" ||
             (host == "github.com" && path.startsWith("/login/oauth")) ||
             listOf("/oauth", "/signin", "/sign-in", "/authorize", "/login", "/log-in", "/auth/")
-                .any(path::contains)
+                .any { marker -> path.contains(marker) }
     }
 }
 
