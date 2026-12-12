@@ -205,6 +205,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -221,6 +222,7 @@ class BrowserNavigationTest {
 
     @Test
     fun submittingHttpsAddressLoadsPageInWebView() {
+        composeRule.onNode(hasSetTextAction()).performTextClearance()
         composeRule.onNode(hasSetTextAction()).performTextInput("https://example.com")
         composeRule.onNode(hasSetTextAction()).assertTextEquals("https://example.com")
         composeRule.onNode(hasSetTextAction()).performImeAction()
