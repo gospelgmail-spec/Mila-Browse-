@@ -95,7 +95,7 @@ class BrowserActivity : ComponentActivity() {
     }
     override fun onPause() { if (::browser.isInitialized) browser.onPause(); super.onPause() }
     override fun onResume() { super.onResume(); if (::browser.isInitialized) browser.onResume() }
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == STORAGE_PERMISSION_REQUEST && ::browser.isInitialized) {
             browser.onStoragePermissionResult(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
