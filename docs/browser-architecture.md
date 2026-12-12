@@ -39,16 +39,19 @@ sharing the default profile's cookies.
 
 A private browsing session receives a random, never-reused WebKit profile name.
 Private tabs in that session share the private profile; standard profiles
-remain separate. Closing private mode destroys all private WebViews and
-requests removal of the profile's cookies and web storage. Private URLs are
-not written to the normal profile's last-visited URL preference.
+remain separate. Closing private mode destroys all private WebViews, clears
+their history/cache/form data, and requests removal of the profile's cookies
+and web storage. The private profile ID is queued in local preferences. On the
+next fresh app process, Mila Browse asks `ProfileStore.deleteProfile()` to
+delete queued profiles before it loads any of them. Private URLs are never
+written to the normal profile's last-visited URL preference.
 
 **Platform limitation:** AndroidX WebKit `ProfileStore.deleteProfile()` rejects
-profiles already loaded into memory by `getOrCreateProfile()`/`getProfile()`.
-Consequently this implementation does not claim synchronous secure erasure of
-all private profile data from disk. Unique names prevent a later session from
-reattaching to the same profile, and cookies/web storage are explicitly cleared,
-but residual provider-managed data may be removed asynchronously by WebView.
+profiles already loaded into memory by `getOrCreateProfile()`/`getProfile()`,
+and some deletion may complete asynchronously. For that reason, deletion is
+deferred to a fresh process and is not represented as synchronous secure
+erasure. If WebView refuses the deletion, the pending ID is retained and
+retried on a later fresh process.
 
 ## Downloads
 
