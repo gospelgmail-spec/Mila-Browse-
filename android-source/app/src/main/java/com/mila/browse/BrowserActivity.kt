@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -98,7 +99,7 @@ class BrowserActivity : ComponentActivity() {
 
 @Composable
 private fun MilaBrowseApp(browser: BrowserController) {
-    val scheme = rememberDynamicColorScheme(seedColor = UI_PALETTES[browser.paletteIndex], isDark = false)
+    val scheme = rememberDynamicColorScheme(seedColor = UI_PALETTES[browser.paletteIndex], isDark = isSystemInDarkTheme())
     var address by remember(browser) { mutableStateOf(browser.activeTab?.url?.takeUnless { it == "about:blank" }.orEmpty()) }
     var profileName by remember { mutableStateOf("") }
     var profileColor by remember { mutableIntStateOf(PROFILE_COLORS.first().toArgb()) }
@@ -230,7 +231,7 @@ private fun MilaBrowseApp(browser: BrowserController) {
 }
 
 @Composable
-private fun Header(profile: String, private: Boolean, onNewTab: () -> Unit, onPrivate: () -> Unit) {
+private fun Header(profile: String, private: Boolean, hasPrivateSessions: Boolean, onNewTab: () -> Unit, onPrivate: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(38.dp).clip(RoundedCornerShape(13.dp)).background(Brush.linearGradient(listOf(Color(0xFF4285F4), Color(0xFF34A853), Color(0xFFFBBC05), Color(0xFFEA4335)))), contentAlignment = Alignment.Center) {
             Text("🐿", fontSize = 23.sp)
@@ -240,7 +241,7 @@ private fun Header(profile: String, private: Boolean, onNewTab: () -> Unit, onPr
             Text(if (private) "Private browsing" else profile, style = MaterialTheme.typography.labelSmall, color = if (private) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant)
         }
         TextButton(onClick = onNewTab) { Text("+ Tab") }
-        TextButton(onClick = onPrivate) { Text(if (private) "Exit private" else "Private") }
+        TextButton(onClick = onPrivate) { Text(if (hasPrivateSessions) "Exit private" else "Private") }
     }
 }
 
@@ -399,6 +400,7 @@ private fun ToolsScreen(find: () -> Unit, site: () -> Unit, downloads: () -> Uni
 
 @Composable
 private fun DownloadsScreen(browser: BrowserController, refresh: Int, reload: () -> Unit) {
+    val context = LocalContext.current
     val downloads = remember(refresh) { browser.downloads.list() }
     SectionTitle("Downloads", "One queue for every profile", "Refresh", reload)
     if (downloads.isEmpty()) EmptyState("No downloads yet", "Downloads started from any profile appear here.")
@@ -409,7 +411,7 @@ private fun DownloadsScreen(browser: BrowserController, refresh: Int, reload: ()
                     Text(item.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(downloadStatus(item.status, item.reason), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (item.totalBytes > 0 && item.status == DownloadManager.STATUS_RUNNING) LinearProgressIndicator(progress = { (item.downloadedBytes.toFloat() / item.totalBytes).coerceIn(0f, 1f) }, Modifier.fillMaxWidth())
-                    if (item.status == DownloadManager.STATUS_SUCCESSFUL) TextButton(onClick = { browser.downloads.open(LocalContext.current, item.id) }) { Text("Open file") }
+                    if (item.status == DownloadManager.STATUS_SUCCESSFUL) TextButton(onClick = { browser.downloads.open(context, item.id) }) { Text("Open file") }
                 }
             }
         }
@@ -555,7 +557,7 @@ private fun ScriptEditorScreen(initial: UserScript?, cancel: () -> Unit, save: (
     var hosts by remember(initial?.id) { mutableStateOf(initial?.hosts?.joinToString(", ").orEmpty()) }
     var code by remember(initial?.id) { mutableStateOf(initial?.code.orEmpty()) }
     var enabled by remember(initial?.id) { mutableStateOf(initial?.enabled ?: false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var importError by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val import = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
@@ -565,7 +567,7 @@ private fun ScriptEditorScreen(initial: UserScript?, cancel: () -> Unit, save: (
                     require(bytes.size <= 512 * 1024) { "JavaScript file must be 512 KB or smaller." }
                     bytes.toString(Charsets.UTF_8)
                 } ?: error("Could not open selected file.")
-            }.onSuccess { code = it; error = null }.onFailure { error = it.message ?: "Import failed." }
+            }.onSuccess { code = it; importError = null }.onFailure { importError = it.message ?: "Import failed." }
         }
     }
     SectionTitle("Script editor", "JavaScript permissions are limited by allowed hostnames", "Cancel", cancel)
@@ -578,7 +580,7 @@ private fun ScriptEditorScreen(initial: UserScript?, cancel: () -> Unit, save: (
             Spacer(Modifier.weight(1f))
             OutlinedButton(onClick = { import.launch("*/*") }) { Text("Import .js") }
         }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        importError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         OutlinedTextField(code, { code = it }, Modifier.fillMaxWidth().heightIn(min = 240.dp), minLines = 12, label = { Text("JavaScript source") }, supportingText = { Text("Scripts are stored on-device. They only execute on allowed hosts and are skipped on detected sign-in pages.") })
         Button(
             onClick = {
