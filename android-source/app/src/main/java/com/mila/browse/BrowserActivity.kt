@@ -368,26 +368,102 @@ private fun ProfileColorPills(selected: Int, select: (Int) -> Unit) {
 }
 
 private data class Tool(val icon: String, val name: String, val detail: String, val action: () -> Unit)
+
 @Composable
-private fun ToolsScreen(find: () -> Unit, site: () -> Unit, downloads: () -> Unit, scripts: () -> Unit, newTab: () -> Unit, privateTab: () -> Unit, tabs: () -> Unit, profiles: () -> Unit, custom: () -> Unit) {
-    SectionTitle("Browser tools", "All actions share one interface")
-    val tools = listOf(
-        Tool("⌕", "Find on page", "Search this page", find), Tool("ⓘ", "Site information", "Connection and page details", site),
-        Tool("↓", "Downloads", "Shared app-wide queue", downloads), Tool("{ }", "User scripts", "JavaScript manager", scripts),
-        Tool("+", "New tab", "Open a tab", newTab), Tool("◐", "Private tab", "Isolated private session", privateTab),
-        Tool("▦", "All tabs", "Two-column overview", tabs), Tool("◈", "Profiles", "Switch profile", profiles),
-        Tool("✦", "Customizations", "Wallpaper and Material 3", custom),
-    )
-    LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        items(tools, key = { it.name }) { tool ->
-            Card(Modifier.fillMaxWidth().height(112.dp).clickable(onClick = tool.action), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                    Text(tool.icon, fontSize = 24.sp, color = MaterialTheme.colorScheme.primary)
-                    Column {
-                        Text(tool.name, fontWeight = FontWeight.SemiBold)
-                        Text(tool.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+private fun ToolsScreen(
+    find: () -> Unit,
+    site: () -> Unit,
+    downloads: () -> Unit,
+    scripts: () -> Unit,
+    newTab: () -> Unit,
+    privateTab: () -> Unit,
+    tabs: () -> Unit,
+    profiles: () -> Unit,
+    custom: () -> Unit,
+) {
+    SectionTitle("Browser tools", "Tools grouped by what you want to do")
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        ToolGroup(
+            "Page",
+            listOf(
+                Tool("⌕", "Find on page", "Search this website", find),
+                Tool("ⓘ", "Site information", "Connection and page details", site),
+            ),
+        )
+        ToolGroup(
+            "Tabs and profiles",
+            listOf(
+                Tool("+", "New tab", "Open another page", newTab),
+                Tool("◐", "Private tab", "Start an isolated session", privateTab),
+                Tool("▦", "All tabs", "Two-column tab overview", tabs),
+                Tool("◈", "Profiles", "Switch browsing profile", profiles),
+            ),
+        )
+        ToolGroup(
+            "Downloads and scripts",
+            listOf(
+                Tool("↓", "Downloads", "One queue for every profile", downloads),
+                Tool("{ }", "User scripts", "Manage JavaScript and site access", scripts),
+            ),
+        )
+        ToolGroup(
+            "Appearance",
+            listOf(
+                Tool("✦", "Customizations", "Wallpaper and Material 3 colours", custom),
+            ),
+        )
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun ToolGroup(title: String, tools: List<Tool>) {
+    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 3.dp),
+        )
+        tools.chunked(2).forEach { rowTools ->
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                rowTools.forEach { tool ->
+                    ToolCard(tool, Modifier.weight(1f))
                 }
+                if (rowTools.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ToolCard(tool: Tool, modifier: Modifier = Modifier) {
+    Card(
+        modifier.fillMaxWidth().height(112.dp).clickable(onClick = tool.action),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        shape = RoundedCornerShape(18.dp),
+    ) {
+        Column(
+            Modifier.fillMaxSize().padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(tool.icon, fontSize = 24.sp, color = MaterialTheme.colorScheme.primary)
+            Column {
+                Text(tool.name, fontWeight = FontWeight.SemiBold)
+                Text(
+                    tool.detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
