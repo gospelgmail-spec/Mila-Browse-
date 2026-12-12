@@ -201,7 +201,7 @@ jobs:
             --ks-pass env:MILA_RELEASE_V2_STORE_PASSWORD \
             --key-pass env:MILA_RELEASE_V2_KEY_PASSWORD \
             --lineage "$lineage" \
-            --rotation-min-sdk-version 28 \
+            --rotation-min-sdk-version 33 \
             --out "$signed_apk" "$aligned_apk"
 
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$signed_apk" | tee "$RUNNER_TEMP/apksigner-verification.txt"
