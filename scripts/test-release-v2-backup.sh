@@ -62,13 +62,14 @@ import sys
 ciphertext = pathlib.Path(sys.argv[1]).read_bytes()
 key = os.environ["MILA_BACKUP_MAC_KEY"].encode("ascii")
 tag = hmac.new(key, ciphertext, hashlib.sha256).hexdigest()
-pathlib.Path(sys.argv[2]).write_text(tag + "\\n", encoding="ascii")
+pathlib.Path(sys.argv[2]).write_text(tag + "\n", encoding="ascii")
 PY
 unset MILA_BACKUP_ENCRYPTION_KEY MILA_BACKUP_MAC_KEY
 
 bash scripts/restore-release-v2-backup.sh \
   --old-keystore "$old_keystore" \
   --encrypted-backup "$backup_enc" \
+  --backup-hmac "$backup_hmac" \
   --output-dir "$restored" >/dev/null
 
 test -s "$restored/mila-browse-release-v2.jks"
