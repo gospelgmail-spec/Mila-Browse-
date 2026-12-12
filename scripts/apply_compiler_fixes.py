@@ -203,7 +203,7 @@ import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performImeAction
@@ -226,7 +226,7 @@ class BrowserNavigationTest {
         composeRule.onNode(hasSetTextAction()).performTextInput("https://example.com")
         composeRule.onNode(hasSetTextAction()).assertTextEquals("https://example.com")
         composeRule.onNode(hasSetTextAction()).performImeAction()
-        composeRule.onNodeWithContentDescription("Go").performClick()
+        composeRule.onNodeWithText("Go").performClick()
 
         composeRule.waitUntil(timeoutMillis = 30_000) {
             var loaded = false

@@ -35,6 +35,7 @@ jobs:
           bash -n scripts/restore-release-v2-backup.sh
           bash -n scripts/sign-release-v1.0.1.sh
           bash -n scripts/test-release-v2-backup.sh
+          bash -n scripts/run-emulator-tests.sh
           bash scripts/test-release-v2-backup.sh
 
       - name: Set up Gradle 9.6.0
@@ -51,6 +52,8 @@ jobs:
 
       - name: Apply verified source API corrections
         run: python3 scripts/apply_compiler_fixes.py project
+      - name: Overlay browser architecture implementation
+        run: python3 scripts/apply_browser_sources.py project
 
       - name: Install Mila Browse squirrel launcher branding
         run: python3 scripts/install_branding.py project
@@ -87,7 +90,7 @@ jobs:
           emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: cd "${{ github.workspace }}/project" && bash "${{ github.workspace }}/scripts/retry-gradle-task.sh" gradle --no-daemon connectedDebugAndroidTest
+          script: bash "${{ github.workspace }}/scripts/run-emulator-tests.sh"
 
       - name: Upload Android instrumentation test reports
         if: always()
@@ -97,6 +100,7 @@ jobs:
           path: |
             project/app/build/reports/androidTests/connected/debug/
             project/app/build/outputs/androidTest-results/connected/debug/
+            project/emulator-artifacts/
           if-no-files-found: warn
 
       - name: Upload APKs
