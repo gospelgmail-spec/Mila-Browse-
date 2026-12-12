@@ -20,6 +20,7 @@ The original v1.0.0 keystore must remain private and must be retained: it is nee
 
 From the v1.0.1 GitHub Release, download:
 - `Mila-Browse-v1.0.1-signing-backup.tar.gz.enc`
+- `Mila-Browse-v1.0.1-signing-backup.tar.gz.enc.hmac`
 
 Keep a private copy of the original v1.0.0 JKS keystore. On a trusted machine with Bash, OpenSSL, and Java `keytool`, restore the v2 keystore and credentials:
 
