@@ -45,6 +45,9 @@ if [ ! -d project ]; then
 fi
 
 python3 scripts/apply_compiler_fixes.py project
+if [ -f scripts/install_branding.py ]; then
+  python3 scripts/install_branding.py project
+fi
 
 echo "Building Mila Browse debug and release variants (release remains unsigned here)..."
 (
