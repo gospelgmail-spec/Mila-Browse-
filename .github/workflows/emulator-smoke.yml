@@ -109,7 +109,7 @@ jobs:
               exit 1
             fi
 
-            adb logcat -d -t 3000 > artifacts/emulator/logcat.txt
+            adb logcat -d -t 3000 > "$artifacts/logcat.txt"
             if grep -q "FATAL EXCEPTION" "$artifacts/logcat.txt"; then
               echo "Android runtime crash detected:" >&2
               grep -A30 -B5 "FATAL EXCEPTION" "$artifacts/logcat.txt" | tail -100
