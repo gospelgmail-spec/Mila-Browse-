@@ -35,6 +35,7 @@ jobs:
           bash -n scripts/restore-release-v2-backup.sh
           bash -n scripts/sign-release-v1.0.1.sh
           bash -n scripts/test-release-v2-backup.sh
+          bash -n scripts/run-emulator-tests.sh
           bash scripts/test-release-v2-backup.sh
 
       - name: Set up Gradle 9.6.0
@@ -89,21 +90,7 @@ jobs:
           emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: |
-            set +e
-            cd "${{ github.workspace }}/project"
-            bash "${{ github.workspace }}/scripts/retry-gradle-task.sh" gradle --no-daemon connectedDebugAndroidTest
-            test_exit=$?
-            mkdir -p emulator-artifacts
-            for name in tabs-two-column customizations tools user-scripts private-mode profile-color-pills profiles; do
-              adb shell run-as com.mila.browse.debug cat "files/ui-screens/$name.png" > "emulator-artifacts/$name.png" 2>/dev/null || true
-            done
-            adb shell am force-stop com.mila.browse.debug || true
-            adb shell am start -W -n com.mila.browse.debug/com.mila.browse.BrowserActivity || true
-            sleep 5
-            adb exec-out screencap -p > emulator-artifacts/browser-home.png || true
-            adb logcat -d -v threadtime > emulator-artifacts/logcat.txt || true
-            exit "$test_exit"
+          script: bash "${{ github.workspace }}/scripts/run-emulator-tests.sh"
 
       - name: Upload Android instrumentation test reports
         if: always()
