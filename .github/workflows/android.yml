@@ -114,6 +114,7 @@ jobs:
             project/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
 
+  # A main-branch commit prefixed "release: publish v1.0.1" explicitly starts this one-time release.
   release:
     name: Sign and publish Android release
     needs: build
