@@ -67,9 +67,16 @@ jobs:
           disable-animations: true
           script: |
             set -eu
-            mkdir -p artifacts/emulator
-            apk="project/app/build/outputs/apk/debug/app-debug.apk"
-            test -s "$apk"
+            artifacts="$GITHUB_WORKSPACE/artifacts/emulator"
+            mkdir -p "$artifacts"
+            echo "Smoke-test working directory: $PWD"
+            apk="$(find "$GITHUB_WORKSPACE/project" -type f -path '*/build/outputs/apk/debug/*.apk' -print -quit)"
+            if [ -z "$apk" ] || [ ! -s "$apk" ]; then
+              echo "Debug APK not found. APK candidates:"
+              find "$GITHUB_WORKSPACE" -type f -name '*.apk' -print | head -50 || true
+              exit 1
+            fi
+            echo "Using APK: $apk"
             aapt_bin="$ANDROID_HOME/build-tools/37.0.0/aapt"
             test -x "$aapt_bin"
 
@@ -77,7 +84,7 @@ jobs:
             activity="$("$aapt_bin" dump badging "$apk" | sed -n "s/^launchable-activity: name='\\([^']*\\)'.*/\\1/p" | head -1)"
             test -n "$app_id"
             test -n "$activity"
-            printf 'Application ID: %s\\nLauncher activity: %s\\n' "$app_id" "$activity" | tee artifacts/emulator/manifest.txt
+            printf 'Application ID: %s\\nLauncher activity: %s\\n' "$app_id" "$activity" | tee "$artifacts/manifest.txt"
 
             adb wait-for-device
             for attempt in $(seq 1 300); do
@@ -92,28 +99,28 @@ jobs:
             done
 
             adb logcat -c
-            adb install -r "$apk" | tee artifacts/emulator/install.log
-            adb shell am start -W -n "$app_id/$activity" | tee artifacts/emulator/launch.log
+            adb install -r "$apk" | tee "$artifacts/install.log"
+            adb shell am start -W -n "$app_id/$activity" | tee "$artifacts/launch.log"
             sleep 15
 
-            if ! adb shell pidof "$app_id" > artifacts/emulator/process.txt; then
+            if ! adb shell pidof "$app_id" > "$artifacts/process.txt"; then
               echo "Mila Browse process exited after launch." >&2
-              adb logcat -d -t 3000 > artifacts/emulator/logcat.txt
+              adb logcat -d -t 3000 > "$artifacts/logcat.txt"
               exit 1
             fi
 
             adb logcat -d -t 3000 > artifacts/emulator/logcat.txt
-            if grep -q "FATAL EXCEPTION" artifacts/emulator/logcat.txt; then
+            if grep -q "FATAL EXCEPTION" "$artifacts/logcat.txt"; then
               echo "Android runtime crash detected:" >&2
-              grep -A30 -B5 "FATAL EXCEPTION" artifacts/emulator/logcat.txt | tail -100
+              grep -A30 -B5 "FATAL EXCEPTION" "$artifacts/logcat.txt" | tail -100
               exit 1
             fi
 
-            adb exec-out screencap -p > artifacts/emulator/mila-browse-home.png
-            adb shell dumpsys activity activities > artifacts/emulator/activities.txt
-            adb shell pm dump "$app_id" > artifacts/emulator/package.txt
+            adb exec-out screencap -p > "$artifacts/mila-browse-home.png"
+            adb shell dumpsys activity activities > "$artifacts/activities.txt"
+            adb shell pm dump "$app_id" > "$artifacts/package.txt"
 
-            cat > artifacts/emulator/test-results.txt <<EOF
+            cat > "$artifacts/test-results.txt" <<EOF
             Mila Browse Android Emulator Smoke Test
             ========================================
             Emulator: Android API 36, Google APIs, x86_64
@@ -128,7 +135,7 @@ jobs:
             PASS: screenshot captured
             EOF
 
-            cat artifacts/emulator/test-results.txt
+            cat "$artifacts/test-results.txt"
 
       - name: Upload emulator screenshot and diagnostics
         if: always()
