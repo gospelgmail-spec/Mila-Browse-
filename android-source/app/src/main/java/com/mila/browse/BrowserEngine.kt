@@ -220,12 +220,12 @@ internal class UserScriptRepository(context: Context) {
         val host = uri.host.orEmpty().lowercase()
         val path = uri.path.orEmpty().lowercase()
         return host == "accounts.google.com" ||
+            host == "oauth2.googleapis.com" ||
             host == "login.microsoftonline.com" ||
             host == "auth.openai.com" ||
-            path.contains("/oauth") ||
-            path.contains("/signin") ||
-            path.contains("/sign-in") ||
-            path.contains("/authorize")
+            (host == "github.com" && path.startsWith("/login/oauth")) ||
+            listOf("/oauth", "/signin", "/sign-in", "/authorize", "/login", "/log-in", "/auth/")
+                .any(path::contains)
     }
 }
 
@@ -533,7 +533,11 @@ internal class BrowserController(private val context: Context) {
                     popup = true,
                     activate = true,
                 ) ?: return false
-                val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
+                val transport = resultMsg.obj as? WebView.WebViewTransport
+                if (transport == null) {
+                    closeTab(popup.id)
+                    return false
+                }
                 transport.webView = popup.webView
                 resultMsg.sendToTarget()
                 return true
