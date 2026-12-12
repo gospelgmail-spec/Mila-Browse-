@@ -16,7 +16,12 @@ test_exit=$?
 
 mkdir -p emulator-artifacts
 for name in tabs-two-column customizations tools user-scripts private-mode profile-color-pills profiles; do
-  adb shell run-as com.mila.browse.debug cat "files/ui-screens/$name.png" > "emulator-artifacts/$name.png" 2>/dev/null || true
+  tmp="emulator-artifacts/$name.png.tmp"
+  if adb shell run-as com.mila.browse.debug cat "files/ui-screens/$name.png" > "$tmp" 2>/dev/null; then
+    mv "$tmp" "emulator-artifacts/$name.png"
+  else
+    rm -f "$tmp"
+  fi
 done
 
 adb shell am force-stop com.mila.browse.debug || true
