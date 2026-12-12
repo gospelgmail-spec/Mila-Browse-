@@ -223,6 +223,7 @@ PY
             fi
             tar -xzf "$backup_plain" -C "$backup_dir"
             cp "$downloaded_backup" "$backup_asset"
+            cp "$downloaded_hmac" "$backup_hmac_asset"
           else
             echo "Generating the new v2 signing identity on this protected release runner."
             NEW_STORE_PASSWORD="$(openssl rand -hex 32)"
