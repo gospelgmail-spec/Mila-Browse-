@@ -67,13 +67,15 @@ jobs:
           disable-animations: true
           script: |
             set -eu
-            artifacts="$GITHUB_WORKSPACE/artifacts/emulator"
+            workspace="${GITHUB_WORKSPACE:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+            artifacts="$workspace/artifacts/emulator"
             mkdir -p "$artifacts"
             echo "Smoke-test working directory: $PWD"
-            apk="$(find "$GITHUB_WORKSPACE/project" -type f -path '*/build/outputs/apk/debug/*.apk' -print -quit)"
+            echo "Repository workspace: $workspace"
+            apk="$(find "$workspace/project" -type f -path '*/build/outputs/apk/debug/*.apk' -print -quit)"
             if [ -z "$apk" ] || [ ! -s "$apk" ]; then
               echo "Debug APK not found. APK candidates:"
-              find "$GITHUB_WORKSPACE" -type f -name '*.apk' -print | head -50 || true
+              find "$workspace" -type f -name '*.apk' -print | head -50 || true
               exit 1
             fi
             echo "Using APK: $apk"
