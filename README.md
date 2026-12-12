@@ -21,6 +21,7 @@ gradle clean assembleDebug assembleRelease
 - Settings and profiles open inside the browser activity.
 - 20 wallpaper gradient palettes and 20 Material 3 seed palettes.
 - AndroidX WebKit multi-profiles isolate profile cookies and web storage. Extra profiles are disabled if the installed System WebView lacks `MULTI_PROFILE`; shared storage is never presented as isolated.
+- Android instrumentation tests verify cookie isolation across the default and named WebView profiles, and verify HTTPS browser navigation in the WebView.
 - Release minification and resource shrinking.
 
 ## Build verification
