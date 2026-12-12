@@ -39,7 +39,7 @@ The five additional v2 Actions secrets are not required. The new keystore and it
 
 Download these two files and keep them in a private location:
 - The original v1.0.0 keystore used to sign the first release.
-- The encrypted `Mila-Browse-v1.0.1-signing-backup.tar.gz.enc` asset from the v1.0.1 release.
+- The encrypted `Mila-Browse-v1.0.1-signing-backup.tar.gz.enc` asset and its `.hmac` integrity tag from the v1.0.1 release.
 
 On a trusted machine with OpenSSL, Bash, and Java `keytool`, restore the rotated key:
 
