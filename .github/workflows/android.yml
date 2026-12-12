@@ -63,60 +63,23 @@ jobs:
             exit 1
           fi
 
-      - name: Test profile cookie isolation on Android emulator
+      - name: Enable KVM for Android instrumentation tests
         run: |
-          set -euo pipefail
-          sdkmanager "emulator" "platform-tools" "system-images;android-36;google_apis;x86_64"
-          export ANDROID_AVD_HOME="$HOME/.android/avd"
-          mkdir -p "$ANDROID_AVD_HOME"
-          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
-            --name mila-profile-test \
-            --package "system-images;android-36;google_apis;x86_64" \
-            --device pixel_6 \
-            --path "$ANDROID_AVD_HOME/mila-profile-test.avd" \
-            --force
-          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fxq mila-profile-test
-          sudo chown "$USER":kvm /dev/kvm
-          test -r /dev/kvm && test -w /dev/kvm
-          "$ANDROID_HOME/emulator/emulator" \
-            -avd mila-profile-test \
-            -no-window \
-            -no-audio \
-            -no-boot-anim \
-            -no-snapshot \
-            -gpu swiftshader_indirect \
-            -accel on >"$RUNNER_TEMP/mila-profile-emulator.log" 2>&1 &
-          emulator_pid=$!
-          trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
-          if ! timeout 300 adb wait-for-device; then
-            cat "$RUNNER_TEMP/mila-profile-emulator.log"
-            echo "Android emulator did not connect to ADB." >&2
-            exit 1
-          fi
-          booted=false
-          for attempt in $(seq 1 60); do
-            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
-              booted=true
-              break
-            fi
-            sleep 5
-          done
-          if [ "$booted" != true ]; then
-            cat "$RUNNER_TEMP/mila-profile-emulator.log"
-            echo "Android emulator did not finish booting." >&2
-            exit 1
-          fi
-          adb shell settings put global window_animation_scale 0
-          adb shell settings put global transition_animation_scale 0
-          adb shell settings put global animator_duration_scale 0
-          cd project
-          gradle --no-daemon --info connectedDebugAndroidTest
-          cd ..
-          curl --fail --location --retry 3 \
-            https://github.com/gospelgmail-spec/Mila-Browse-/releases/download/v1.0.0/Mila-Browse-v1.0.0.apk \
-            --output "$RUNNER_TEMP/Mila-Browse-v1.0.0.apk"
-          adb install -r "$RUNNER_TEMP/Mila-Browse-v1.0.0.apk"
-          adb shell pm path com.mila.browse | grep -q '^package:'
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run profile isolation and browser navigation tests on API 36
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: cd "${{ github.workspace }}/project" && gradle --no-daemon connectedDebugAndroidTest
 
       - name: Upload Android instrumentation test reports
         if: always()
