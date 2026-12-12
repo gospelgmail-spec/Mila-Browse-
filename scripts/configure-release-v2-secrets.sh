@@ -54,7 +54,7 @@ elif [[ ! -e "$KEYSTORE" && ! -e "$CREDENTIALS" ]]; then
 
   # Feed passwords to keytool through stdin, not command-line arguments.
   # keytool asks twice for the keystore password and twice for the distinct key password.
-printf '%s\n%s\n%s\n%s\n' "$STORE_PASSWORD" "$STORE_PASSWORD" "$KEY_PASSWORD" "$KEY_PASSWORD" |
+  printf '%s\n%s\n%s\n%s\n' "$STORE_PASSWORD" "$STORE_PASSWORD" "$KEY_PASSWORD" "$KEY_PASSWORD" |
     keytool -genkeypair -noprompt -v \
       -keystore "$KEYSTORE" \
       -storetype JKS \
@@ -90,6 +90,19 @@ else
   echo "Inspect $STATE_DIR and restore both files before retrying." >&2
   exit 1
 fi
+
+# Verify both passwords unlock the keystore and private key before uploading.
+# Passwords are passed through stdin, never command-line arguments.
+validation_csr="$STATE_DIR/.mila-browse-release-v2-validation.csr"
+rm -f "$validation_csr"
+if ! printf '%s\n%s\n' "$STORE_PASSWORD" "$KEY_PASSWORD" |
+  keytool -certreq -keystore "$KEYSTORE" -storetype JKS -alias "$KEY_ALIAS" -file "$validation_csr" >/dev/null 2>&1; then
+  rm -f "$validation_csr"
+  echo "The local v2 keystore could not be unlocked with the saved passwords; refusing to upload secrets." >&2
+  exit 1
+fi
+rm -f "$validation_csr"
+
 
 upload_secret() {
   local name="$1"
