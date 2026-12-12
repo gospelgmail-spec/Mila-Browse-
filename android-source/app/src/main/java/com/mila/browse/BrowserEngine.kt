@@ -203,7 +203,9 @@ internal class UserScriptRepository(context: Context) {
     fun matching(url: String): List<UserScript> {
         val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return emptyList()
         val host = uri.host?.lowercase().orEmpty()
-        if (uri.scheme !in setOf("http", "https") || host.isBlank() || isAuthenticationUrl(uri)) {
+        if (uri.scheme !in setOf("http", "https") || host.isBlank() ||
+            host == "mila.local" || host.endsWith(".local") || isAuthenticationUrl(uri)
+        ) {
             return emptyList()
         }
         return all().filter { script ->
