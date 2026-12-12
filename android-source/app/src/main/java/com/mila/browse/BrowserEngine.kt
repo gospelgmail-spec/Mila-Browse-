@@ -94,6 +94,7 @@ internal class BrowserTab(
     val storageProfileId: String,
     val isPrivate: Boolean,
     val isPopup: Boolean,
+    val downloads: SharedDownloadCoordinator,
     val webView: WebView,
 ) {
     var url by mutableStateOf("about:blank")
@@ -418,6 +419,7 @@ internal class BrowserController(private val context: Context) {
             storageProfileId = storageProfile,
             isPrivate = private,
             isPopup = popup,
+            downloads = downloads,
             webView = webView,
         )
         if (activate) activeTab?.let(::capturePreview)
@@ -442,6 +444,7 @@ internal class BrowserController(private val context: Context) {
     }
 
     private fun enqueueBrowserDownload(
+        coordinator: SharedDownloadCoordinator,
         url: String,
         userAgent: String?,
         contentDisposition: String?,
@@ -467,7 +470,7 @@ internal class BrowserController(private val context: Context) {
             }
             return
         }
-        val id = downloads.enqueue(url, userAgent, contentDisposition, mimeType, cookie)
+        val id = coordinator.enqueue(url, userAgent, contentDisposition, mimeType, cookie)
         notice = if (id != null) "Download added to Mila Browse downloads." else "This download could not be started."
     }
 
@@ -508,7 +511,7 @@ internal class BrowserController(private val context: Context) {
 
         view.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
             val cookies = runCatching { cookieManager(view).getCookie(url) }.getOrNull()
-            enqueueBrowserDownload(url, userAgent, contentDisposition, mimeType, cookies)
+            enqueueBrowserDownload(tab.downloads, url, userAgent, contentDisposition, mimeType, cookies)
         }
 
         view.webViewClient = object : WebViewClient() {
