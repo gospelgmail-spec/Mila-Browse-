@@ -775,9 +775,11 @@ internal class BrowserController(private val context: Context) {
     fun saveWallpaper(index: Int) {
         wallpaperIndex = index.coerceIn(0, 19)
         preferences.saveWallpaperIndex(wallpaperIndex)
-        activeTab?.takeIf { it.url == "https://mila.local/" }?.webView?.loadDataWithBaseURL(
-            "https://mila.local/", homePageHtml(), "text/html", "UTF-8", null,
-        )
+        tabs.filter { it.url == "https://mila.local/" }.forEach { tab ->
+            tab.webView.loadDataWithBaseURL(
+                "https://mila.local/", homePageHtml(), "text/html", "UTF-8", null,
+            )
+        }
     }
 
     fun savePalette(index: Int) {
