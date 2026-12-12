@@ -103,10 +103,10 @@ printf '%s' "$KEY_ALIAS" | upload_secret "MILA_RELEASE_V2_KEY_ALIAS"
 printf '%s' "$KEY_PASSWORD" | upload_secret "MILA_RELEASE_V2_KEY_PASSWORD"
 printf '%s' "$CERT_SHA256" | upload_secret "MILA_RELEASE_V2_CERT_SHA256"
 
-unset STORE_PASSWORD KEY_PASSWORD CERT_SHA256
-
 echo "All five v2 Actions secrets were uploaded successfully."
 echo "Certificate SHA-256: $CERT_SHA256"
 echo "Private keystore backup: $KEYSTORE"
 echo "Credential backup: $CREDENTIALS"
 echo "Keep both backup files private and store copies in a secure offline vault."
+
+unset STORE_PASSWORD KEY_PASSWORD CERT_SHA256
