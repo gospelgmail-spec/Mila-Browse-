@@ -277,12 +277,6 @@ private fun BrowserSurface(browser: BrowserController) {
                     TextButton(onClick = { browser.reload() }) { Text("Try again") }
                 }
             }
-            if (tab?.url == "about:blank" || tab?.url == "https://mila.local/") {
-                Column(Modifier.align(Alignment.TopCenter).padding(top = 34.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Welcome to Mila Browse", style = MaterialTheme.typography.titleLarge, color = Color(0xFF202124))
-                    Text("Search the web or enter an address above.", color = Color(0xFF5F6368))
-                }
-            }
         }
     }
 }
