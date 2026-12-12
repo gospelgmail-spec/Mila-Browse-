@@ -170,7 +170,7 @@ jobs:
           keystore="$RUNNER_TEMP/mila-browse-release.keystore"
           unsigned_apk="dist/release/app-release-unsigned.apk"
           aligned_apk="$RUNNER_TEMP/mila-browse-aligned.apk"
-          signed_apk="dist/Mila-Browse-v1.0.0.apk"
+          signed_apk="dist/Mila-Browse-v1.0.1.apk"
           printf '%s' "$MILA_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$keystore"
           chmod 600 "$keystore"
           test -s "$unsigned_apk"
@@ -193,33 +193,33 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v1.0.0 >/dev/null 2>&1; then
-            echo "Mila Browse v1.0.0 is already published; preserving the existing release and assets."
+          if gh release view v1.0.1 >/dev/null 2>&1; then
+            echo "Mila Browse v1.0.1 is already published; preserving the existing release and assets."
           else
-            gh release create v1.0.0 \
-              dist/Mila-Browse-v1.0.0.apk \
-              dist/Mila-Browse-v1.0.0.apk.sha256 \
-              --title "Mila Browse v1.0.0" \
+            gh release create v1.0.1 \
+              dist/Mila-Browse-v1.0.1.apk \
+              dist/Mila-Browse-v1.0.1.apk.sha256 \
+              --title "Mila Browse v1.0.1" \
               --notes "Mila Browse Android release. Built from commit $GITHUB_SHA. The release APK is signed with the project's existing release identity; Android APK signature verification runs before publication."
           fi
 
       - name: Upload signed release artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mila-browse-v1.0.0-signed
+          name: mila-browse-v1.0.1-signed
           path: |
-            dist/Mila-Browse-v1.0.0.apk
-            dist/Mila-Browse-v1.0.0.apk.sha256
+            dist/Mila-Browse-v1.0.1.apk
+            dist/Mila-Browse-v1.0.1.apk.sha256
           if-no-files-found: error
 
       - name: Write release summary
         run: |
           {
-            echo "## Mila Browse v1.0.0"
+            echo "## Mila Browse v1.0.1"
             echo
             echo "- Commit: `$GITHUB_SHA`"
             echo "- APK signature: Android apksigner verification passed"
-            echo "- Release asset: Mila-Browse-v1.0.0.apk"
+            echo "- Release asset: Mila-Browse-v1.0.1.apk"
             echo "- SHA-256:"
             cat dist/Mila-Browse-v1.0.0.apk.sha256
           } >> "$GITHUB_STEP_SUMMARY"

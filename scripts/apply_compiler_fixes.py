@@ -83,8 +83,8 @@ gradle = replace_exact(
 )
 gradle = replace_exact(
     gradle,
-    '        versionName = "1.0.0"',
-    '        versionName = "1.0.0"\n        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"',
+    '        versionCode = 1\n        versionName = "1.0.0"',
+    '        versionCode = 2\n        versionName = "1.0.1"\n        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"',
 )
 gradle = replace_exact(
     gradle,
