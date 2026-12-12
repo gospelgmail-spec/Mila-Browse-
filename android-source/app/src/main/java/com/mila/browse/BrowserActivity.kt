@@ -363,11 +363,26 @@ private fun ProfilesScreen(browser: BrowserController, create: () -> Unit) {
 
 @Composable
 private fun ProfileColorPills(selected: Int, select: (Int) -> Unit) {
-    LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().height(148.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp), userScrollEnabled = false) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(3),
+        modifier = Modifier.fillMaxWidth().height(190.dp),
+        horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        userScrollEnabled = true,
+    ) {
         items(PROFILE_COLORS.size) { index ->
             val color = PROFILE_COLORS[index]
             val chosen = color.toArgb() == selected
-            Box(Modifier.width(58.dp).height(30.dp).clip(RoundedCornerShape(50)).background(color).then(if (chosen) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(50)) else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50))).clickable { select(color.toArgb()) }, contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.fillMaxWidth().height(32.dp).clip(RoundedCornerShape(50))
+                    .background(color)
+                    .then(
+                        if (chosen) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(50))
+                        else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50)),
+                    )
+                    .clickable { select(color.toArgb()) },
+                contentAlignment = Alignment.Center,
+            ) {
                 if (chosen) Text("✓", color = Color.White, fontWeight = FontWeight.Bold)
             }
         }
@@ -556,7 +571,7 @@ private fun CustomizationsScreen(browser: BrowserController) {
 }
 @Composable
 private fun PaletteGrid(selected: Int, palettes: List<List<Color>>, select: (Int) -> Unit) {
-    LazyVerticalGrid(GridCells.Fixed(5), Modifier.fillMaxWidth().height(180.dp), horizontalArrangement = Arrangement.spacedBy(11.dp), verticalArrangement = Arrangement.spacedBy(11.dp), userScrollEnabled = false) {
+    LazyVerticalGrid(GridCells.Fixed(5), Modifier.fillMaxWidth().height(230.dp), horizontalArrangement = Arrangement.spacedBy(11.dp), verticalArrangement = Arrangement.spacedBy(11.dp), userScrollEnabled = false) {
         items(palettes.size) { index ->
             Box(Modifier.size(48.dp).clip(CircleShape).background(Brush.linearGradient(palettes[index])).then(if (index == selected) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)).clickable { select(index) }, contentAlignment = Alignment.Center) {
                 if (index == selected) Text("✓", color = Color.White, fontWeight = FontWeight.Bold)
