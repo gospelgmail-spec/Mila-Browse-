@@ -136,6 +136,7 @@ private fun MilaBrowseApp(browser: BrowserController) {
                 Header(
                     browser.profiles.firstOrNull { it.id == browser.activeProfileId }?.label ?: "Personal",
                     tab?.isPrivate == true,
+                    browser.privateModeActive,
                     { browser.createTab(); browser.section = BrowserSection.BROWSER },
                     { if (tab?.isPrivate == true || browser.privateModeActive) browser.exitPrivateMode() else browser.openPrivateMode() },
                 )
