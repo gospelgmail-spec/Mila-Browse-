@@ -89,7 +89,21 @@ jobs:
           emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: cd "${{ github.workspace }}/project" && bash "${{ github.workspace }}/scripts/retry-gradle-task.sh" gradle --no-daemon connectedDebugAndroidTest
+          script: |
+            set +e
+            cd "${{ github.workspace }}/project"
+            bash "${{ github.workspace }}/scripts/retry-gradle-task.sh" gradle --no-daemon connectedDebugAndroidTest
+            test_exit=$?
+            mkdir -p emulator-artifacts
+            for name in tabs-two-column customizations tools user-scripts private-mode profile-color-pills profiles; do
+              adb shell run-as com.mila.browse.debug cat "files/ui-screens/$name.png" > "emulator-artifacts/$name.png" 2>/dev/null || true
+            done
+            adb shell am force-stop com.mila.browse.debug || true
+            adb shell am start -W -n com.mila.browse.debug/com.mila.browse.BrowserActivity || true
+            sleep 5
+            adb exec-out screencap -p > emulator-artifacts/browser-home.png || true
+            adb logcat -d -v threadtime > emulator-artifacts/logcat.txt || true
+            exit "$test_exit"
 
       - name: Upload Android instrumentation test reports
         if: always()
@@ -99,6 +113,7 @@ jobs:
           path: |
             project/app/build/reports/androidTests/connected/debug/
             project/app/build/outputs/androidTest-results/connected/debug/
+            project/emulator-artifacts/
           if-no-files-found: warn
 
       - name: Upload APKs
