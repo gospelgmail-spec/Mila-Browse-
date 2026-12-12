@@ -26,7 +26,7 @@ if [[ -z "$OLD_KEYSTORE" || -z "$ENCRYPTED_BACKUP" || -z "$OUTPUT_DIR" ]]; then
   exit 2
 fi
 
-for tool in openssl tar sha256sum keytool realpath; do
+for tool in openssl tar sha256sum keytool realpath awk tr; do
   command -v "$tool" >/dev/null 2>&1 || { echo "Required command not found: $tool" >&2; exit 127; }
 done
 
