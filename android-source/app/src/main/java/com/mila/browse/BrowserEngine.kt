@@ -482,10 +482,14 @@ internal class BrowserController(private val context: Context) {
             notice = "Storage access was denied. No queued files were downloaded."
             return
         }
-        queued.forEach { item ->
-            downloads.enqueue(item.url, item.userAgent, item.contentDisposition, item.mimeType, item.cookie)
+        val accepted = queued.count { item ->
+            downloads.enqueue(item.url, item.userAgent, item.contentDisposition, item.mimeType, item.cookie) != null
         }
-        notice = if (queued.isEmpty()) null else "${queued.size} download(s) added to the shared downloads queue."
+        notice = when {
+            queued.isEmpty() -> null
+            accepted == 0 -> "The queued downloads could not be started."
+            else -> "$accepted download(s) added to the shared downloads queue."
+        }
     }
 
     private fun configureWebView(tab: BrowserTab) {
