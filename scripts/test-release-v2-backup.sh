@@ -14,6 +14,7 @@ new_keystore="$tmp/mila-browse-release-v2.jks"
 backup_dir="$tmp/backup"
 backup_tar="$tmp/backup.tar.gz"
 backup_enc="$tmp/backup.tar.gz.enc"
+backup_hmac="$tmp/backup.tar.gz.enc.hmac"
 restored="$tmp/restored"
 
 mkdir -m 700 "$backup_dir" "$restored"
@@ -47,10 +48,23 @@ chmod 600 "$backup_dir/mila-browse-release-v2.jks" "$backup_dir/credentials.env"
 tar -C "$backup_dir" -czf "$backup_tar" \
   mila-browse-release-v2.jks credentials.env
 MILA_BACKUP_ENCRYPTION_KEY="$(sha256sum "$old_keystore" | awk '{print $1}')"
-export MILA_BACKUP_ENCRYPTION_KEY
+MILA_BACKUP_MAC_KEY="$(printf 'mila-browse-v2-backup-hmac:%s' "$MILA_BACKUP_ENCRYPTION_KEY" | sha256sum | awk '{print $1}')"
+export MILA_BACKUP_ENCRYPTION_KEY MILA_BACKUP_MAC_KEY
 openssl enc -aes-256-cbc -salt -pbkdf2 -iter 600000 \
   -in "$backup_tar" -out "$backup_enc" -pass env:MILA_BACKUP_ENCRYPTION_KEY
-unset MILA_BACKUP_ENCRYPTION_KEY
+python3 - "$backup_enc" "$backup_hmac" <<'PY'
+import hashlib
+import hmac
+import os
+import pathlib
+import sys
+
+ciphertext = pathlib.Path(sys.argv[1]).read_bytes()
+key = os.environ["MILA_BACKUP_MAC_KEY"].encode("ascii")
+tag = hmac.new(key, ciphertext, hashlib.sha256).hexdigest()
+pathlib.Path(sys.argv[2]).write_text(tag + "\\n", encoding="ascii")
+PY
+unset MILA_BACKUP_ENCRYPTION_KEY MILA_BACKUP_MAC_KEY
 
 bash scripts/restore-release-v2-backup.sh \
   --old-keystore "$old_keystore" \
