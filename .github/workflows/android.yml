@@ -348,12 +348,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v1.0.1 \
-            dist/Mila-Browse-v1.0.1.apk \
-            dist/Mila-Browse-v1.0.1.apk.sha256 \
-            dist/Mila-Browse-v1.0.1-signing-backup.tar.gz.enc \
-            --title "Mila Browse v1.0.1" \
-            --notes "Mila Browse Android release. Built from commit $GITHUB_SHA. The APK is signed with a new v2 release key rotated from the original v1.0.0 signer; Android v2/v3/v3.1 and signing-lineage checks passed. The signing-key backup is encrypted using material derived from the original private keystore; keep the original v1.0.0 keystore safe and use scripts/restore-release-v2-backup.sh to restore the v2 key."
+          if gh release view v1.0.1 >/dev/null 2>&1; then
+            gh release upload v1.0.1 \
+              dist/Mila-Browse-v1.0.1.apk \
+              dist/Mila-Browse-v1.0.1.apk.sha256 \
+              dist/Mila-Browse-v1.0.1-signing-backup.tar.gz.enc \
+              --clobber
+          else
+            gh release create v1.0.1 \
+              dist/Mila-Browse-v1.0.1.apk \
+              dist/Mila-Browse-v1.0.1.apk.sha256 \
+              dist/Mila-Browse-v1.0.1-signing-backup.tar.gz.enc \
+              --title "Mila Browse v1.0.1" \
+              --notes "Mila Browse Android release. Built from commit $GITHUB_SHA. The APK is signed with a new v2 release key rotated from the original v1.0.0 signer; Android v2/v3/v3.1 and signing-lineage checks passed. The signing-key backup is encrypted using material derived from the original private keystore; keep the original v1.0.0 keystore safe and use scripts/restore-release-v2-backup.sh to restore the v2 key."
+          fi
 
       - name: Upload signed release artifact
         uses: actions/upload-artifact@v4
@@ -362,6 +370,7 @@ jobs:
           path: |
             dist/Mila-Browse-v1.0.1.apk
             dist/Mila-Browse-v1.0.1.apk.sha256
+            dist/Mila-Browse-v1.0.1-signing-backup.tar.gz.enc
           if-no-files-found: error
 
       - name: Write release summary
@@ -372,6 +381,8 @@ jobs:
             echo "- Commit: `$GITHUB_SHA`"
             echo "- APK signature: Android apksigner verification passed"
             echo "- Release asset: Mila-Browse-v1.0.1.apk"
+            echo "- Encrypted signing backup: Mila-Browse-v1.0.1-signing-backup.tar.gz.enc"
+            echo "- Restore helper: scripts/restore-release-v2-backup.sh"
             echo "- SHA-256:"
             cat dist/Mila-Browse-v1.0.1.apk.sha256
           } >> "$GITHUB_STEP_SUMMARY"
