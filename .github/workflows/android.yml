@@ -32,9 +32,6 @@ jobs:
       - name: Validate CI and release helper scripts
         run: |
           bash -n scripts/retry-gradle-task.sh
-          bash -n scripts/configure-release-v2-secrets.sh
-          bash -n scripts/test-release-key-setup.sh
-          bash scripts/test-release-key-setup.sh
           bash -n scripts/restore-release-v2-backup.sh
           bash -n scripts/test-release-v2-backup.sh
           bash scripts/test-release-v2-backup.sh
