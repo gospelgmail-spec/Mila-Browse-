@@ -38,11 +38,21 @@ class BrowserArchitectureTest {
                 controller!!.activateTab(controller!!.tabs.first().id)
             }
             assertSame(originalWebView, controller!!.activeTab!!.webView)
-            assertSame(
-                "All tabs and profiles must route downloads through one coordinator.",
-                controller!!.downloads,
-                controller!!.downloads,
-            )
+            controller!!.tabs.forEach { tab ->
+                assertSame(
+                    "Every tab, including tabs from other profiles, must use the app-wide download coordinator.",
+                    controller!!.downloads,
+                    tab.downloads,
+                )
+            }
+            if (controller!!.multiProfileSupported) {
+                val isolated = controller!!.createTab(
+                    profileId = "test_profile_${UUID.randomUUID().toString().replace("-", "")}",
+                    activate = false,
+                )
+                assertTrue("A supported isolated profile should create a tab.", isolated != null)
+                assertSame(controller!!.downloads, isolated!!.downloads)
+            }
         } finally {
             instrumentation.runOnMainSync { controller?.dispose() }
         }
