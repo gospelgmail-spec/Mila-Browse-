@@ -322,7 +322,7 @@ private fun TabsScreen(browser: BrowserController) {
                         val preview = tab.preview
                         if (preview != null) Image(preview.asImageBitmap(), "Preview of " + tab.title, Modifier.fillMaxSize()) else Text("Mila Browse", color = Color(0xFF7B8490), fontWeight = FontWeight.SemiBold)
                         Text(if (tab.isPrivate) "PRIVATE" else "TAB", Modifier.align(Alignment.TopStart).padding(7.dp).clip(RoundedCornerShape(6.dp)).background(Color.White.copy(alpha = 0.88f)).padding(horizontal = 7.dp, vertical = 3.dp), fontSize = 9.sp, color = Color(0xFF40464F), fontWeight = FontWeight.Bold)
-                        TextButton(onClick = { browser.closeTab(tab.id) }, Modifier.align(Alignment.TopEnd)) { Text("×", color = Color(0xFF202124), fontSize = 18.sp) }
+                        TextButton(onClick = { browser.closeTab(tab.id) }, modifier = Modifier.align(Alignment.TopEnd)) { Text("×", color = Color(0xFF202124), fontSize = 18.sp) }
                     }
                     Column(Modifier.padding(horizontal = 11.dp, vertical = 9.dp)) {
                         Text(tab.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
@@ -341,7 +341,7 @@ private fun ProfilesScreen(browser: BrowserController, create: () -> Unit) {
         browser.profiles.forEach { profile ->
             Card(Modifier.fillMaxWidth().clickable { browser.switchProfile(profile.id) }, colors = CardDefaults.cardColors(containerColor = if (profile.id == browser.activeProfileId) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer)) {
                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(42.dp).clip(CircleShape).background(Color(profile.color)), contentAlignment = Alignment.Center) { Text(profile.label.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold) }
+                    Box(Modifier.size(42.dp).clip(CircleShape).background(Color(profile.color.toLong())), contentAlignment = Alignment.Center) { Text(profile.label.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold) }
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(profile.label, fontWeight = FontWeight.SemiBold)
                         Text(if (profile.id == browser.activeProfileId) "Current profile" else "Switch to profile", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -405,7 +405,7 @@ private fun DownloadsScreen(browser: BrowserController, refresh: Int, reload: ()
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
                     Text(item.title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(downloadStatus(item.status, item.reason), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (item.totalBytes > 0 && item.status == DownloadManager.STATUS_RUNNING) LinearProgressIndicator(progress = { (item.downloadedBytes.toFloat() / item.totalBytes).coerceIn(0f, 1f) }, Modifier.fillMaxWidth())
+                    if (item.totalBytes > 0 && item.status == DownloadManager.STATUS_RUNNING) LinearProgressIndicator(progress = { (item.downloadedBytes.toFloat() / item.totalBytes).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
                     if (item.status == DownloadManager.STATUS_SUCCESSFUL) TextButton(onClick = { browser.downloads.open(context, item.id) }) { Text("Open file") }
                 }
             }
@@ -582,7 +582,7 @@ private fun ScriptEditorScreen(initial: UserScript?, cancel: () -> Unit, save: (
                 val allowed = hosts.split(',', '\n', ' ', '\t').map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct()
                 save(UserScript(initial?.id ?: UUID.randomUUID().toString(), name.trim(), code, allowed, enabled))
             },
-            Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
             enabled = name.isNotBlank() && code.isNotBlank() && hosts.split(',', '\n', ' ', '\t').any { it.trim().isNotEmpty() },
         ) { Text("Save script") }
         Spacer(Modifier.height(20.dp))
