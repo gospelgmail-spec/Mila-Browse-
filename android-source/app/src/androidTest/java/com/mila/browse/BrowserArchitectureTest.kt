@@ -67,9 +67,11 @@ class BrowserArchitectureTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         var controller: BrowserController? = null
+        var privateProfileId = ""
         instrumentation.runOnMainSync {
             controller = BrowserController(context)
             controller!!.openPrivateMode()
+            privateProfileId = controller!!.activeTab!!.storageProfileId
         }
         try {
             assertTrue(controller!!.privateModeActive)
@@ -78,6 +80,10 @@ class BrowserArchitectureTest {
             assertFalse(controller!!.privateModeActive)
             assertFalse(controller!!.tabs.any { it.isPrivate })
             assertTrue(controller!!.activeTab?.isPrivate != true)
+            assertTrue(
+                "Closed private profile IDs must be queued for deletion in the next fresh app process.",
+                BrowserPreferences(context).pendingPrivateProfileCleanup().contains(privateProfileId),
+            )
         } finally {
             instrumentation.runOnMainSync { controller?.dispose() }
         }
