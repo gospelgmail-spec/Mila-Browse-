@@ -35,6 +35,9 @@ jobs:
           bash -n scripts/configure-release-v2-secrets.sh
           bash -n scripts/test-release-key-setup.sh
           bash scripts/test-release-key-setup.sh
+          bash -n scripts/restore-release-v2-backup.sh
+          bash -n scripts/test-release-v2-backup.sh
+          bash scripts/test-release-v2-backup.sh
 
       - name: Set up Gradle 9.6.0
         uses: gradle/actions/setup-gradle@v6
