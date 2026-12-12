@@ -37,6 +37,7 @@ import org.json.JSONObject
 import java.util.UUID
 
 internal const val DEFAULT_PROFILE_ID = "default"
+internal const val STORAGE_PERMISSION_REQUEST = 4107
 
 private val HOME_GRADIENTS = listOf(
     0xFF082F49.toInt() to 0xFF67E8F9.toInt(), 0xFF312E81.toInt() to 0xFFC4B5FD.toInt(),
@@ -450,12 +451,17 @@ internal class BrowserController(private val context: Context) {
         ) {
             pendingDownloads.addLast(PendingBrowserDownload(url, userAgent, contentDisposition, mimeType, cookie))
             if (!storagePermissionRequestInFlight) {
-                storagePermissionRequestInFlight = true
-                (context as? Activity)?.requestPermissions(
-                    arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
-                    STORAGE_PERMISSION_REQUEST,
-                )
-                notice = "Allow storage access to save downloads on this Android version."
+                val activity = context as? Activity
+                if (activity == null) {
+                    notice = "Storage permission must be granted from the browser activity."
+                } else {
+                    storagePermissionRequestInFlight = true
+                    activity.requestPermissions(
+                        arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
+                        STORAGE_PERMISSION_REQUEST,
+                    )
+                    notice = "Allow storage access to save downloads on this Android version."
+                }
             }
             return
         }
@@ -867,8 +873,5 @@ internal class BrowserController(private val context: Context) {
         tabs.clear()
         privateIds.forEach(::clearPrivateProfile)
         privateStorageProfileId = null
-    }
-    private companion object {
-        const val STORAGE_PERMISSION_REQUEST = 4107
     }
 }
