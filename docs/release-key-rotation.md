@@ -1,6 +1,6 @@
 # Mila Browse v1.0.1 signing-key rotation
 
-The v1.0.0 APK is signed by the existing release certificate. The v1.0.1 release workflow is designed to rotate to a **new** signing certificate while retaining an Android signing lineage from the v1.0.0 certificate. This is important: signing the update only with an unrelated new key would prevent existing installations from updating normally.
+The v1.0.0 APK is signed by the existing release certificate. The v1.0.1 release workflow rotates to a **new** signing certificate while retaining an Android signing lineage from the v1.0.0 certificate. For Android 13 (API 33) and newer, the APK uses the rotated certificate in the v3.1 signature block. For Android 12L (API 32) and older, it retains the original certificate in the v3 block so existing installations can continue to update. Android documents this default rotation behavior in its [apksigner guide](https://developer.android.com/tools/apksigner#rotate-keys).
 
 ## Create the new key locally
 
@@ -51,7 +51,7 @@ After all five v2 secrets have been added, the protected release workflow will:
 
 1. Build and test the app on the API 36 emulator.
 2. Create an APK signing lineage connecting the existing v1.0.0 key to the new v1.0.1 key.
-3. Sign with the rotated key and verify the v2, v3 and v3.1 signatures and both certificate identities.
+3. Sign with the rotated key, target rotation from API 33, and verify the v2, v3 and v3.1 signatures plus both certificate identities.
 4. Publish `Mila-Browse-v1.0.1.apk` and its SHA-256 file only when all checks succeed.
 
 Do not delete the old signing secrets after rotation. Retain secure offline backups of both keystores.
