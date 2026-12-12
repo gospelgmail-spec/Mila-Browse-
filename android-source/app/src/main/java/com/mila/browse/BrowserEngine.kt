@@ -143,6 +143,19 @@ internal class BrowserPreferences(context: Context) {
         store.edit().putString("active_profile", id).apply()
     }
 
+    fun pendingPrivateProfileCleanup(): Set<String> =
+        store.getStringSet("private_profiles_pending_cleanup", emptySet())?.toSet().orEmpty()
+
+    fun markPrivateProfilePendingCleanup(id: String) {
+        val updated = pendingPrivateProfileCleanup() + id
+        store.edit().putStringSet("private_profiles_pending_cleanup", updated).apply()
+    }
+
+    fun finishPrivateProfileCleanup(id: String) {
+        val updated = pendingPrivateProfileCleanup() - id
+        store.edit().putStringSet("private_profiles_pending_cleanup", updated).apply()
+    }
+
     fun lastUrl(profileId: String): String? = store.getString("last_url_$profileId", null)
 
     fun saveLastUrl(profileId: String, url: String) {
@@ -383,6 +396,7 @@ internal class BrowserController(private val context: Context) {
         get() = tabs.any { it.isPrivate && it.storageProfileId == privateStorageProfileId }
 
     init {
+        cleanupStalePrivateProfiles()
         val initial = profiles.firstOrNull { it.id == activeProfileId }?.id ?: DEFAULT_PROFILE_ID
         activeProfileId = initial
         createTab(profileId = initial, url = preferences.lastUrl(initial), activate = true)
@@ -408,6 +422,9 @@ internal class BrowserController(private val context: Context) {
                 .also { privateStorageProfileId = it }
         } else null
         val storageProfile = privateName ?: profileId
+        if (private && privateName != null) {
+            preferences.markPrivateProfilePendingCleanup(privateName)
+        }
         val webView = WebView(context)
         if (storageProfile != DEFAULT_PROFILE_ID) {
             ProfileStore.getInstance().getOrCreateProfile(storageProfile)
@@ -780,12 +797,25 @@ internal class BrowserController(private val context: Context) {
     private fun clearPrivateProfile(profileId: String) {
         if (!multiProfileSupported || profileId == DEFAULT_PROFILE_ID) return
         runCatching {
-            // ProfileStore cannot delete a Profile already loaded by this process.
-            // Private profiles use a never-reused name and have their data explicitly cleared.
+            // The profile is already loaded in this process: clear site data now,
+            // then let the next fresh process delete the profile before reloading it.
             val profile = ProfileStore.getInstance().getProfile(profileId)
             val cookieManager = profile?.getCookieManager()
             cookieManager?.removeAllCookies { cookieManager.flush() }
             profile?.getWebStorage()?.deleteAllData()
+        }
+        preferences.markPrivateProfilePendingCleanup(profileId)
+    }
+
+    private fun cleanupStalePrivateProfiles() {
+        if (!multiProfileSupported) return
+        val store = ProfileStore.getInstance()
+        preferences.pendingPrivateProfileCleanup().forEach { profileId ->
+            val deletion = runCatching { store.deleteProfile(profileId) }
+            if (deletion.isSuccess) {
+                // true means removed; false means it was already absent.
+                preferences.finishPrivateProfileCleanup(profileId)
+            }
         }
     }
 
