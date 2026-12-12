@@ -53,7 +53,8 @@ elif [[ ! -e "$KEYSTORE" && ! -e "$CREDENTIALS" ]]; then
   KEY_PASSWORD="$(openssl rand -hex 32)"
 
   # Feed passwords to keytool through stdin, not command-line arguments.
-  printf '%s\n%s\n%s\n' "$STORE_PASSWORD" "$STORE_PASSWORD" "$KEY_PASSWORD" |
+  # keytool asks twice for the keystore password and twice for the distinct key password.
+printf '%s\n%s\n%s\n%s\n' "$STORE_PASSWORD" "$STORE_PASSWORD" "$KEY_PASSWORD" "$KEY_PASSWORD" |
     keytool -genkeypair -noprompt -v \
       -keystore "$KEYSTORE" \
       -storetype JKS \
