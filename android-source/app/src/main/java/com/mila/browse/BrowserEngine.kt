@@ -232,7 +232,7 @@ internal class SharedDownloadCoordinator(context: Context) {
         if (uri.scheme !in setOf("http", "https")) return null
         return runCatching {
             val filename = URLUtil.guessFileName(url, contentDisposition, mimeType)
-                .replace(Regex("[\\\\/:*?\\"<>|]"), "_")
+                .replace(Regex("""[\\/:*?"<>|]"""), "_")
                 .take(120)
                 .ifBlank { "download" }
             val request = DownloadManager.Request(uri)
@@ -298,6 +298,11 @@ internal class BrowserWebViewHost(context: Context) : FrameLayout(context) {
         if (!visible || webView == null) {
             removeAllViews()
             visibility = View.INVISIBLE
+            return
+        }
+        if (childCount == 1 && getChildAt(0) === webView) {
+            visibility = View.VISIBLE
+            webView.visibility = View.VISIBLE
             return
         }
         removeAllViews() // Detach, but do not destroy, the previous tab's WebView.
@@ -571,6 +576,15 @@ internal class BrowserController(private val context: Context) {
         }
     }
 
+    fun activateTab(id: String) {
+        if (tabs.any { it.id == id }) activeTabId = id
+        section = BrowserSection.BROWSER
+    }
+
+    fun dismissNotice() {
+        notice = null
+    }
+
     fun back() {
         activeTab?.webView?.let { if (it.canGoBack()) it.goBack() }
     }
@@ -622,10 +636,12 @@ internal class BrowserController(private val context: Context) {
     private fun clearPrivateProfile(profileId: String) {
         if (!multiProfileSupported || profileId == DEFAULT_PROFILE_ID) return
         runCatching {
+            // ProfileStore cannot delete a Profile already loaded by this process.
+            // Private profiles use a never-reused name and have their data explicitly cleared.
             val profile = ProfileStore.getInstance().getProfile(profileId)
             profile?.getCookieManager()?.removeAllCookies(null)
+            profile?.getCookieManager()?.flush()
             profile?.getWebStorage()?.deleteAllData()
-            ProfileStore.getInstance().deleteProfile(profileId)
         }
     }
 
