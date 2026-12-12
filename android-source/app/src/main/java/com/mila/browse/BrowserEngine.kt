@@ -403,9 +403,13 @@ internal class BrowserController(private val context: Context) {
             isPopup = popup,
             webView = webView,
         )
+        if (activate) activeTab?.let(::capturePreview)
         tabs.add(tab)
         configureWebView(tab)
-        if (activate) activeTabId = tab.id
+        if (activate) {
+            activeTabId = tab.id
+            webView.post { capturePreview(tab) }
+        }
         if (!url.isNullOrBlank() && url != "about:blank") {
             webView.loadUrl(url)
         } else {
@@ -639,7 +643,10 @@ internal class BrowserController(private val context: Context) {
     }
 
     fun activateTab(id: String) {
-        if (tabs.any { it.id == id }) activeTabId = id
+        val selected = tabs.firstOrNull { it.id == id } ?: return
+        activeTab?.let(::capturePreview)
+        activeTabId = selected.id
+        selected.webView.post { capturePreview(selected) }
         section = BrowserSection.BROWSER
     }
 
@@ -663,7 +670,11 @@ internal class BrowserController(private val context: Context) {
         val tab = tabs.firstOrNull { it.id == id } ?: return
         destroyWebView(tab.webView, tab.isPrivate)
         tabs.remove(tab)
-        if (activeTabId == id) activeTabId = tabs.lastOrNull { !it.isPrivate }?.id ?: tabs.lastOrNull()?.id.orEmpty()
+        if (activeTabId == id) {
+            val next = tabs.lastOrNull { !it.isPrivate } ?: tabs.lastOrNull()
+            activeTabId = next?.id.orEmpty()
+            next?.webView?.post { capturePreview(next) }
+        }
         if (tab.isPrivate && tabs.none { it.isPrivate && it.storageProfileId == tab.storageProfileId }) {
             clearPrivateProfile(tab.storageProfileId)
             if (privateStorageProfileId == tab.storageProfileId) privateStorageProfileId = null
@@ -744,7 +755,7 @@ internal class BrowserController(private val context: Context) {
         activeProfileId = profileId
         preferences.setActiveProfile(profileId)
         val existing = tabs.lastOrNull { !it.isPrivate && it.profileId == profileId }
-        if (existing != null) activeTabId = existing.id else createTab(profileId = profileId)
+        if (existing != null) activateTab(existing.id) else createTab(profileId = profileId)
         section = BrowserSection.BROWSER
     }
 
