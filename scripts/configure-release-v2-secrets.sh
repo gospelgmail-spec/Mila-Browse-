@@ -109,4 +109,9 @@ echo "Private keystore backup: $KEYSTORE"
 echo "Credential backup: $CREDENTIALS"
 echo "Keep both backup files private and store copies in a secure offline vault."
 
+echo "Dispatching the Android workflow on main to build, test, sign, verify, and publish v1.0.1..."
+gh workflow run android.yml --ref main --repo "$REPO"
+echo "GitHub accepted the workflow dispatch. Follow the Actions run at:"
+echo "https://github.com/$REPO/actions/workflows/android.yml"
+
 unset STORE_PASSWORD KEY_PASSWORD CERT_SHA256
