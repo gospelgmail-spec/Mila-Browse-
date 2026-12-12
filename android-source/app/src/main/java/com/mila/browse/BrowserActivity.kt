@@ -164,45 +164,48 @@ private fun MilaBrowseApp(browser: BrowserController) {
                         { browser.section = BrowserSection.TABS }, { browser.section = BrowserSection.TOOLS },
                     )
                 }
-                when (browser.section) {
-                    BrowserSection.BROWSER -> BrowserSurface(browser)
-                    BrowserSection.TABS -> TabsScreen(browser)
-                    BrowserSection.PROFILES -> ProfilesScreen(browser) { showProfileDialog = true }
-                    BrowserSection.TOOLS -> ToolsScreen(
-                        { browser.section = BrowserSection.FIND }, { browser.section = BrowserSection.SITE_INFO },
-                        { browser.section = BrowserSection.DOWNLOADS }, { browser.section = BrowserSection.SCRIPTS },
-                        { browser.createTab(); browser.section = BrowserSection.BROWSER },
-                        { browser.openPrivateMode() }, { browser.section = BrowserSection.TABS },
-                        { browser.section = BrowserSection.PROFILES }, { browser.section = BrowserSection.CUSTOMIZATIONS },
-                    )
-                    BrowserSection.DOWNLOADS -> DownloadsScreen(browser, refreshDownloads) { refreshDownloads++ }
-                    BrowserSection.SETTINGS -> SettingsScreen(browser,
-                        { browser.section = BrowserSection.CUSTOMIZATIONS },
-                        { browser.section = BrowserSection.SCRIPTS },
-                        { browser.section = BrowserSection.DOWNLOADS },
-                    )
-                    BrowserSection.CUSTOMIZATIONS -> CustomizationsScreen(browser)
-                    BrowserSection.SITE_INFO -> SiteInfoScreen(tab)
-                    BrowserSection.FIND -> FindScreen(findText, {
-                        findText = it
-                        if (it.isBlank()) tab?.webView?.clearMatches() else tab?.webView?.findAllAsync(it)
-                    }, { tab?.webView?.findNext(false) }, { tab?.webView?.findNext(true) }) {
-                        tab?.webView?.clearMatches()
-                        findText = ""
-                        browser.section = BrowserSection.BROWSER
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    when (browser.section) {
+                        BrowserSection.BROWSER -> BrowserSurface(browser)
+                        BrowserSection.TABS -> TabsScreen(browser)
+                        BrowserSection.PROFILES -> ProfilesScreen(browser) { showProfileDialog = true }
+                        BrowserSection.TOOLS -> ToolsScreen(
+                            { browser.section = BrowserSection.FIND }, { browser.section = BrowserSection.SITE_INFO },
+                            { browser.section = BrowserSection.DOWNLOADS }, { browser.section = BrowserSection.SCRIPTS },
+                            { browser.createTab(); browser.section = BrowserSection.BROWSER },
+                            { browser.openPrivateMode() }, { browser.section = BrowserSection.TABS },
+                            { browser.section = BrowserSection.PROFILES }, { browser.section = BrowserSection.CUSTOMIZATIONS },
+                        )
+                        BrowserSection.DOWNLOADS -> DownloadsScreen(browser, refreshDownloads) { refreshDownloads++ }
+                        BrowserSection.SETTINGS -> SettingsScreen(browser,
+                            { browser.section = BrowserSection.CUSTOMIZATIONS },
+                            { browser.section = BrowserSection.SCRIPTS },
+                            { browser.section = BrowserSection.DOWNLOADS },
+                        )
+                        BrowserSection.CUSTOMIZATIONS -> CustomizationsScreen(browser)
+                        BrowserSection.SITE_INFO -> SiteInfoScreen(tab)
+                        BrowserSection.FIND -> FindScreen(findText, {
+                            findText = it
+                            if (it.isBlank()) tab?.webView?.clearMatches() else tab?.webView?.findAllAsync(it)
+                        }, { tab?.webView?.findNext(false) }, { tab?.webView?.findNext(true) }) {
+                            tab?.webView?.clearMatches()
+                            findText = ""
+                            browser.section = BrowserSection.BROWSER
+                        }
+                        BrowserSection.SCRIPTS -> ScriptsScreen(
+                            browser.scripts.all().also { refreshScripts },
+                            { editingScript = null; browser.section = BrowserSection.SCRIPT_EDITOR },
+                            { editingScript = it; browser.section = BrowserSection.SCRIPT_EDITOR },
+                            { script, enabled -> browser.scripts.setEnabled(script.id, enabled); refreshScripts++ },
+                            { browser.scripts.delete(it.id); refreshScripts++ },
+                        )
+                        BrowserSection.SCRIPT_EDITOR -> ScriptEditorScreen(editingScript,
+                            { browser.section = BrowserSection.SCRIPTS },
+                            { browser.saveScript(it); refreshScripts++; browser.section = BrowserSection.SCRIPTS },
+                        )
+                        BrowserSection.CREATE_PROFILE -> ProfilesScreen(browser) { showProfileDialog = true }
                     }
-                    BrowserSection.SCRIPTS -> ScriptsScreen(
-                        browser.scripts.all().also { refreshScripts },
-                        { editingScript = null; browser.section = BrowserSection.SCRIPT_EDITOR },
-                        { editingScript = it; browser.section = BrowserSection.SCRIPT_EDITOR },
-                        { script, enabled -> browser.scripts.setEnabled(script.id, enabled); refreshScripts++ },
-                        { browser.scripts.delete(it.id); refreshScripts++ },
-                    )
-                    BrowserSection.SCRIPT_EDITOR -> ScriptEditorScreen(editingScript,
-                        { browser.section = BrowserSection.SCRIPTS },
-                        { browser.saveScript(it); refreshScripts++; browser.section = BrowserSection.SCRIPTS },
-                    )
-                    BrowserSection.CREATE_PROFILE -> ProfilesScreen(browser) { showProfileDialog = true }
+    
                 }
                 browser.notice?.let { message ->
                     Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.inverseSurface).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
