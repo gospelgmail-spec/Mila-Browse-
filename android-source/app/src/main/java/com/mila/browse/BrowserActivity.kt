@@ -265,10 +265,10 @@ private fun BrowserSurface(browser: BrowserController) {
         else Spacer(Modifier.height(2.dp))
         Box(Modifier.fillMaxSize().background(Color.White)) {
             AndroidView(
-                Modifier.fillMaxSize(),
-                factory = { BrowserWebViewHost(it).apply { show(tab?.webView, true) } },
-                update = { it.show(tab?.webView, true) },
-                onRelease = { it.detach() },
+                factory = { context -> BrowserWebViewHost(context).apply { show(tab?.webView, true) } },
+                modifier = Modifier.fillMaxSize(),
+                update = { host -> host.show(tab?.webView, true) },
+                onRelease = { host -> host.detach() },
             )
             if (tab?.error != null) Card(Modifier.align(Alignment.TopCenter).padding(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF2E8))) {
                 Column(Modifier.padding(16.dp)) {
