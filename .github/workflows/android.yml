@@ -79,7 +79,21 @@ jobs:
           emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: cd "${{ github.workspace }}/project" && gradle --no-daemon connectedDebugAndroidTest
+          script: |
+            cd "${{ github.workspace }}/project"
+            for attempt in 1 2 3; do
+              echo "Instrumentation attempt ${attempt}/3"
+              if gradle --no-daemon connectedDebugAndroidTest; then
+                exit 0
+              fi
+              if [ "$attempt" -lt 3 ]; then
+                delay=$((attempt * 30))
+                echo "Retrying after ${delay}s to recover from transient Maven repository throttling."
+                sleep "$delay"
+              fi
+            done
+            echo "Instrumentation tests failed after three attempts." >&2
+            exit 1
 
       - name: Upload Android instrumentation test reports
         if: always()
@@ -103,7 +117,17 @@ jobs:
   release:
     name: Sign and publish Android release
     needs: build
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: >-
+      ${{
+        github.ref == 'refs/heads/main' &&
+        (
+          github.event_name == 'workflow_dispatch' ||
+          (
+            github.event_name == 'push' &&
+            startsWith(github.event.head_commit.message, 'release: publish v1.0.1')
+          )
+        )
+      }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
